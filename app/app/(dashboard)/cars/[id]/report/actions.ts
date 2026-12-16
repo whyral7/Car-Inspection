@@ -5,6 +5,7 @@ import { z } from "zod";
 import { estimateMarketPrice, type PriceOutcome } from "@/lib/ai/price";
 import { estimateCostUsd, webSearchCostUsd } from "@/lib/ai/pricing";
 import { isFuel, isTransmission } from "@/lib/cars";
+import { missingNotes } from "@/lib/checklist";
 import { PRICE } from "@/lib/config";
 import { getCurrentProfile } from "@/lib/profile";
 import { ensureReportPdf } from "@/lib/report/pdf-store";
@@ -12,12 +13,13 @@ import { generateSlug } from "@/lib/report/slug";
 import { hiddenSectionsSchema } from "@/lib/report/view";
 import { conditionScore } from "@/lib/score";
 import { getT } from "@/lib/i18n.server";
+import { priceSearchesUsed } from "@/lib/price/usage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appBaseUrl } from "@/lib/url";
 
 export type PublishResult =
   | { ok: true; slug: string; charged: boolean; credits: number }
-  | { ok: false; error: string; code?: "no_credits" | "not_ready" };
+  | { ok: false; error: string; code?: "no_credits" | "not_ready" | "notes_missing" };
 
 export type SectionsResult = { ok: true } | { ok: false; error: string };
 
@@ -42,11 +44,14 @@ export async function publishReport(carId: string, hiddenSections: string[]): Pr
   const [carRes, findingsRes, checklistRes] = await Promise.all([
     supabase.from("cars").select("id, status").eq("id", carId).maybeSingle(),
     supabase.from("findings").select("severity, accepted").eq("car_id", carId),
-    supabase.from("checklist_items").select("result").eq("car_id", carId),
+    supabase.from("checklist_items").select("item_key, result, note").eq("car_id", carId),
   ]);
   if (carRes.error || findingsRes.error || checklistRes.error) return { ok: false, error: t.report.errors.publish };
   if (!carRes.data) return { ok: false, error: t.common.somethingWrong };
   if (carRes.data.status === "draft") return { ok: false, error: t.report.errors.notReady, code: "not_ready" };
+  // The first publish needs a note under every Attention and Fail (the checklist asks for them before
+  // finishing). Reports published before that rule can still be published again.
+  if (carRes.data.status === "inspected" && missingNotes(checklistRes.data).length > 0) return { ok: false, error: t.report.errors.notesMissing, code: "notes_missing" };
 
   const score = conditionScore({ findings: findingsRes.data, checklist: checklistRes.data });
   const admin = createAdminClient();
@@ -62,7 +67,8 @@ export async function publishReport(carId: string, hiddenSections: string[]): Pr
     });
     if (!error) {
       await prebuildPdf(carId);
-      return { ok: true, ...data };
+      // Named fields: the RPC's report ID is also called `code`, which here means an error code.
+      return { ok: true, slug: data.slug, charged: data.charged, credits: data.credits };
     }
     if (error.code === "23505" && error.message.includes("slug")) continue;
     if (error.message === "no_credits") return { ok: false, error: t.report.errors.noCredits, code: "no_credits" };
@@ -112,16 +118,9 @@ export async function estimatePrice(carId: string): Promise<PriceResult> {
   if (!car.make || !car.model || !car.year) return { ok: false, error: t.report.price.errors.needsDetails, code: "needs_details" };
 
   const admin = createAdminClient();
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count, error: countError } = await admin
-    .from("ai_usage")
-    .select("id", { count: "exact", head: true })
-    .eq("car_id", carId)
-    .eq("purpose", "price_estimate")
-    .eq("attempt", 1)
-    .gte("created_at", since);
-  if (countError) return { ok: false, error: t.report.price.errors.failed };
-  if ((count ?? 0) >= PRICE.maxPerCarPerDay) return { ok: false, error: t.report.price.errors.limit(PRICE.maxPerCarPerDay), code: "limit" };
+  const used = await priceSearchesUsed(carId);
+  if (used === null) return { ok: false, error: t.report.price.errors.failed };
+  if (used >= PRICE.maxPerCarPerDay) return { ok: false, error: t.report.price.errors.limit(PRICE.maxPerCarPerDay), code: "limit" };
 
   const outcome = await estimateMarketPrice({
     make: car.make,

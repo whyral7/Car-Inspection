@@ -38,9 +38,17 @@ app/                    routes (App Router)
   api/photos/[photoId]/analyse/  POST: analyse one photo with Claude, save notes, log tokens
   api/razorpay/webhook/          POST: Razorpay webhook (signature-checked), adds credits
   manifest.ts           PWA manifest
-components/             shared UI (angle-hint.tsx: SVG outline per photo angle)
+app/tokens.css          design tokens (colour, type, radius, shadow, motion); see docs/design-system.md
+components/ui/          UI kit: Button, Field, Card, Badge, BottomSheet, Toast, StickyBar, StepHeader…
+components/             app-specific pieces (angle-hint.tsx: SVG outline per photo angle)
 lib/
-  strings.ts            every UI string (add Hindi here later)
+  strings.ts            every English UI string; strings.hi.ts is the Hindi copy (same shape)
+  strings-legal.ts      legal page templates (English only)
+  i18n.ts, i18n.server.ts, i18n.actions.ts  language picking (lang cookie, then Accept-Language), getT() on the server
+  outbox.ts             on-phone queue (IndexedDB) for photos and checklist answers taken offline
+  draft.ts, resume.ts   form drafts kept on the phone, and the last inspection screen for "Pick up where you left off"
+  inspection.ts         next step, steps done and provisional score for a car (+ tests)
+  images/quality.ts     dark / bright / blurry check before upload (+ tests)
   config.ts             app constants
   env.ts, env.server.ts validated env access
   supabase/             browser, server, proxy and service-role clients + DB types
@@ -59,7 +67,7 @@ lib/
   razorpay/             orders API (api.ts), Checkout loader (checkout.ts), webhook signature + parsing (+ tests)
   credits/              packs and credit history (+ tests)
   site.ts               site URL and WhatsApp contact link
-assets/fonts/           Geist (OFL) for the PDF and preview image
+assets/fonts/           Anek (OFL, Ek Type) for the PDF and preview image
 proxy.ts                session refresh + /app protection
 public/                 icons, service worker
 supabase/migrations/    SQL schema, RLS, storage buckets
@@ -119,7 +127,7 @@ from ai_usage_by_car order by last_call_at desc;
 Prices live in `lib/ai/pricing.ts`; an unknown model is logged with `cost_usd` empty.
 
 ### Condition score
-`lib/score.ts`, exactly as in CLAUDE.md: start at 10, minus 0.3 / 0.8 / 1.5 per accepted minor / moderate / major note, minus 0.3 per checklist "Attention" and 1.0 per "Fail", clamped to 1.0-10.0 and rounded to one decimal. Unaccepted notes don't count. It's calculated in tenths so there's no floating point drift. The car page shows it live; **Finish inspection** on the checklist (all 19 answered) marks the car Inspected.
+`lib/score.ts`, exactly as in CLAUDE.md: start at 10, minus 0.3 / 0.8 / 1.5 per accepted minor / moderate / major note, minus 0.3 per checklist "Attention" and 1.0 per "Fail", clamped to 1.0-10.0 and rounded to one decimal. Unaccepted notes don't count. It's calculated in tenths so there's no floating point drift. The car page shows it live; **Finish inspection** on the checklist (all 19 answered, and a note of at least 3 characters under every Attention and Fail) marks the car Inspected. The first publish checks the notes again, so a rating changed afterwards still needs one; reports published before this rule can be published again without it.
 
 ### Reports
 **Preview and publish** (`/app/cars/<id>/report`, opened from the car page once the checklist is finished). The dealer sees exactly what buyers will see and can switch off Photos, Damage notes, Checklist or Documents. Only accepted damage notes appear; the score always counts everything. **Publish report** costs 1 credit: the server works out the score from the dealer's own rows, then `publish_report` (a database function only the service role can run) takes the credit, creates the report with a random 10-character slug and marks the car Published in one transaction. Two cars racing for the last credit, or a double tap, can't spend more than one. Publishing again is free and keeps the same link. With 0 credits the button becomes **Buy credits** (packs from `CREDIT_PACKS` in `lib/config.ts`).
@@ -170,19 +178,32 @@ Pick one:
 - **Dashboard:** open **SQL Editor** and run each file in `supabase/migrations/` in name order.
 - **CLI:** `npx supabase login`, `npx supabase link --project-ref <your-ref>`, then `npx supabase db push`.
 
-This creates all tables with Row Level Security, a trigger that gives each new user 3 free credits, and two storage buckets: `logos` (public) and `inspection-photos` (private). If you set the database up before Phase 3, run `20261019000200_photo_paths.sql` too: photo uploads fail without it. For Phase 4 run `20261019000300_ai_analysis.sql`: it adds the `ai_usage` table, the `save_photo_analysis` function and a version stamp on photos. For Phase 5 run `20261019000400_reports.sql`: it adds the `reports` bucket, the `publish_report` function and checks on report slugs and hidden sections. For Phase 6 run `20261019000500_payments.sql`: it adds `apply_razorpay_payment` and a few columns on `payments`. Then run `20261019000600_profiles.sql`: it renames `dealers` to `profiles`, adds `user_type` (existing users who finished signup become `dealer`) and updates the functions that used the old table. Deploy the app code together with this migration: the old code reads `dealers` and the new code reads `profiles`. Finally, for the price estimate, run `20261020000700_price_estimates.sql`.
+This creates all tables with Row Level Security, a trigger that gives each new user 3 free credits, and two storage buckets: `logos` (public) and `inspection-photos` (private). If you set the database up before Phase 3, run `20261019000200_photo_paths.sql` too: photo uploads fail without it. For Phase 4 run `20261019000300_ai_analysis.sql`: it adds the `ai_usage` table, the `save_photo_analysis` function and a version stamp on photos. For Phase 5 run `20261019000400_reports.sql`: it adds the `reports` bucket, the `publish_report` function and checks on report slugs and hidden sections. For Phase 6 run `20261019000500_payments.sql`: it adds `apply_razorpay_payment` and a few columns on `payments`. Then run `20261019000600_profiles.sql`: it renames `dealers` to `profiles`, adds `user_type` (existing users who finished signup become `dealer`) and updates the functions that used the old table. Deploy the app code together with this migration: the old code reads `dealers` and the new code reads `profiles`. Then, for the price estimate, run `20261020000700_price_estimates.sql`. Finally run `20261216000800_report_codes.sql` before deploying the code that comes with it: it adds report IDs (`TM-2611-04821`, numbered per month in India time), gives every report already published one in publish order, and updates `publish_report` to assign them. The app reads `reports.code`, so the report pages fail until this migration is in.
 
 ### 4. Turn on phone login
 In Supabase go to **Authentication → Sign In / Providers → Phone** and enable it.
 
 - **For development (free, no SMS):** under *Test Phone Numbers and OTPs* add e.g. `919999999999=123456`. Logging in with `99999 99999` then accepts `123456` and no SMS is sent. If the dashboard requires SMS provider fields before it will save, pick Twilio and enter placeholder values; test numbers never hit the provider.
 - **For real SMS:** configure Twilio, Twilio Verify, MessageBird, Vonage or Textlocal. SMS to Indian numbers needs a DLT-registered sender and template with your provider.
+- **Auto-fill the code on Android:** the login screen reads the code from the SMS (WebOTP) when the message's last line is `@your-domain.com #123456`. In **Authentication → SMS template** end the message with `@<your domain> #{{ .Code }}` (for example `Your Treadmark code is {{ .Code }}` on one line, then `@treadmark.in #{{ .Code }}`), and register that template with your DLT provider. Without it, people type the code as before.
 
 ### 5. Run
 ```bash
 npm run dev
 ```
 Open http://localhost:3000, tap **Log in with phone**, enter the test number and OTP, pick who you are, fill in your name and city (dealers can add a business name, address and logo), and you'll land on **My cars**.
+
+## Languages
+
+The app, login and public report come in English and Hindi. People switch with the **English / हिन्दी** toggle on the login and profile screens; the choice is saved in a `lang` cookie, and first-time visitors get the language their phone asks for. The landing, legal pages, PDF and WhatsApp preview image stay English.
+
+- Server components: `const t = await getT()` from `lib/i18n.server.ts`. Client components: `const t = useT()` from `components/i18n-provider.tsx`.
+- Validation schemas return string keys (like `"cars.errors.make"`); show them with `errorText(t, key)`.
+- **To add a language:** copy `lib/strings.hi.ts` to `lib/strings.<code>.ts`, translate it (TypeScript fails the build if a key is missing or a function has the wrong arguments), then add the code to `LOCALES` and `dictionary()` in `lib/i18n.ts` and a name in `common.languageNames`.
+
+## Working offline
+
+Photos and checklist answers are written to an on-phone queue (`lib/outbox.ts`, IndexedDB) before they are uploaded. If the signal drops, they stay on the phone, show as "waiting", and upload by themselves when the connection is back, even after the page is reloaded. The service worker (`public/sw.js`, production builds only) shows `public/offline.html` when a page can't load.
 
 ## Test on your phone (same Wi-Fi)
 

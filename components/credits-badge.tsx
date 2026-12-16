@@ -1,15 +1,11 @@
-import { getT } from "@/lib/i18n.server";
+import { CreditIcon } from "@/components/icons";
+import type { Strings } from "@/lib/strings";
 
-export async function CreditsBadge({ credits }: { credits: number }) {
-  const t = await getT();
-  const low = credits <= 1;
+/** Credits left, as a quiet mono reading: it is a count, not a rating, so it takes no rating colour. */
+export function CreditsBadge({ credits, t }: { credits: number; t: Strings }) {
   return (
-    <span
-      aria-label={t.dashboard.creditsLeft(credits)}
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-sm px-2 py-1 font-mono text-xs font-medium ${
-        low ? "bg-attention-tint text-attention" : "bg-accent-tint text-accent"
-      }`}
-    >
+    <span aria-label={t.dashboard.creditsLeft(credits)} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-sm bg-surface-sunken px-2.5 type-code-strong text-text">
+      <CreditIcon size={16} />
       {t.dashboard.creditsShort(credits)}
     </span>
   );

@@ -3,9 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useLocale, useT } from "@/components/i18n-provider";
-import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, type Locale } from "@/lib/i18n";
+import { setLocale } from "@/lib/i18n.actions";
+import type { Locale } from "@/lib/i18n";
 
-/** हिंदी / English switch. Saves the choice in a cookie and re-renders the page in that language. */
+/**
+ * हिंदी / English switch, on every screen beside the logo (brand book: bilingual by default).
+ * It names the language you switch TO, in that language. Saves the choice and re-renders the page.
+ */
 export function LanguageToggle({ className = "" }: { className?: string }) {
   const t = useT();
   const locale = useLocale();
@@ -17,15 +21,18 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
     <button
       type="button"
       lang={next}
-      aria-label={t.language.switchToLabel}
+      aria-label={t.common.switchToLabel}
+      aria-busy={pending || undefined}
       disabled={pending}
-      onClick={() => {
-        document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
-        startTransition(() => router.refresh());
-      }}
-      className={`inline-flex min-h-11 items-center rounded-md border border-border-control bg-surface px-3 type-label text-accent disabled:opacity-60 ${className}`}
+      onClick={() =>
+        startTransition(async () => {
+          await setLocale(next);
+          router.refresh();
+        })
+      }
+      className={`inline-flex min-h-11 shrink-0 items-center rounded-md border border-button-secondary-border bg-button-secondary-bg px-3 type-label text-button-ghost-fg transition-colors hover:bg-button-secondary-bg-hover disabled:opacity-[var(--button-disabled-opacity)] ${className}`}
     >
-      {t.language.switchTo}
+      <span className="tm-lang-switch">{t.common.switchTo}</span>
     </button>
   );
 }

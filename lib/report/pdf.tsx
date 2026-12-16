@@ -4,13 +4,14 @@ import { Circle, Document, Font, Image as PdfPicture, Link, Page, Path, StyleShe
 import { APP_NAME } from "@/lib/config";
 import { formatPhone } from "@/lib/report/share";
 import { scoreBars } from "@/lib/score";
-import { t } from "@/lib/strings";
+import { en as t } from "@/lib/strings";
 import { FONT_FILES, PDF_ART } from "./brand-assets";
+import { qrPath } from "./qr";
 import { C, RESULT_COLORS, SEVERITY_COLORS, VERDICT_COLORS, type Verdict } from "./colors";
-import { redFlags, type DetailRow, type ReportCheckItem, type ReportView } from "./view";
+import { dealerPlace, redFlags, type DetailRow, type ReportCheckItem, type ReportView } from "./view";
 
 // The same layout as the public page, on A4 Paper: header, car and score, photos, damage notes, checklist,
-// documents, disclaimer, seal. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
+// documents, disclaimer, then a QR code to the live report. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
 Font.register({
   family: "Martel Sans",
   fonts: [
@@ -76,7 +77,8 @@ const s = StyleSheet.create({
   groupTitle: { fontSize: 7, fontWeight: 600, color: C.subtle, textTransform: "uppercase", letterSpacing: 0.56, marginTop: 8, marginBottom: 1 },
   disclaimer: { marginTop: 18, padding: 10, borderRadius: 6, backgroundColor: C.sunken, fontWeight: 600, textAlign: "center" },
   signoff: { marginTop: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  seal: { width: 64, height: 64 },
+  // 64pt (23 mm) with the quiet zone, the seal's old slot, so the sign-off is no taller. Scans in black and white too.
+  qr: { width: 64, height: 64 },
   flag: { flexDirection: "row", gap: 8, padding: 8, borderRadius: 6, backgroundColor: VERDICT_COLORS.fail.bg, marginTop: 4 },
 });
 
@@ -103,6 +105,16 @@ function VerdictChip({ chip, label }: { chip: { fg: string; bg: string; glyph: V
       <Glyph kind={chip.glyph} color={chip.fg} />
       <Text style={[s.chipText, { color: chip.fg }]}>{label}</Text>
     </View>
+  );
+}
+
+/** The live report's link as a QR code, so a printout leads back to the report as published. */
+function QrCode({ url }: { url: string }) {
+  const { size, d } = qrPath(url);
+  return (
+    <Svg style={s.qr} viewBox={`0 0 ${size} ${size}`}>
+      <Path d={d} fill={C.ink} />
+    </Svg>
   );
 }
 
@@ -143,9 +155,10 @@ function CheckRow({ item }: { item: ReportCheckItem }) {
 export function ReportPdf({ view, reportUrl, logo, images }: Props) {
   const filled = scoreBars(view.score);
   const phone = formatPhone(view.dealer.phone);
-  const place = [view.dealer.address, view.dealer.city].filter(Boolean).join(", ");
+  const place = dealerPlace(view.dealer);
   const photos = view.photos?.filter((p) => images.has(p.key)) ?? null;
   const flags = redFlags(view);
+  const redCount = flags.filter((f) => f.tone === "fail").length;
 
   return (
     <Document
@@ -170,7 +183,11 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <Text style={s.reportTag}>{t.publicReport.heading}</Text>
-            {view.publishedOn ? <Text style={[s.small, s.muted]}>{t.publicReport.publishedOn(view.publishedOn)}</Text> : null}
+            {/* Report ID and time, top right, in mono. */}
+            {view.code ? <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{t.publicReport.reportId(view.code)}</Text> : null}
+            {view.publishedStamp ? (
+              <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{[view.publishedStamp, view.dealer.city].filter(Boolean).join(" · ")}</Text>
+            ) : null}
           </View>
         </View>
 
@@ -192,6 +209,7 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
               </View>
             </View>
             <Text style={{ fontWeight: 700, marginTop: 4 }}>{t.publicReport.bands[view.band]}</Text>
+            <Text style={[s.small, s.muted]}>{t.publicReport.flagsSub(redCount, flags.length - redCount)}</Text>
           </View>
         </View>
 
@@ -199,55 +217,19 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
           <View style={s.section} wrap={false}>
             <Text style={s.reportTag}>{t.publicReport.flagsTitle(flags.length)}</Text>
             {flags.map((flag) => (
-              <View key={flag.key} style={s.flag}>
-                <Glyph kind="fail" color={VERDICT_COLORS.fail.fg} />
+              // Red for a fail or major damage, amber for "check before you buy"; the fact, then what to do.
+              <View key={flag.key} style={[s.flag, { backgroundColor: VERDICT_COLORS[flag.tone].bg }]}>
+                <Glyph kind={flag.tone} color={VERDICT_COLORS[flag.tone].fg} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: 700 }}>{flag.title}</Text>
-                  {flag.body ? <Text style={{ color: C.muted }}>{flag.body}</Text> : null}
+                  <Text style={{ color: C.muted }}>{flag.body ?? (flag.rated ? t.publicReport.flagRated(flag.rated) : "")}</Text>
                 </View>
               </View>
             ))}
           </View>
         ) : null}
 
-        {view.price ? (
-          <View style={s.section} wrap={false}>
-            <SectionTitle title={t.publicReport.price} />
-            <Text style={[s.mono, { fontSize: 15 }]}>{view.price.rangeText}</Text>
-            <Text style={[s.small, { color: C.muted, marginTop: 3 }]}>
-              {view.price.adjusted
-              ? t.publicReport.priceAdjusted(view.price.marketRangeText, view.price.adjustmentText, view.scoreText)
-              : t.publicReport.priceUnadjusted(view.price.marketRangeText)}
-            </Text>
-            {view.price.summary ? <Text style={[s.small, { marginTop: 4 }]}>{view.price.summary}</Text> : null}
-            <Text style={[s.small, s.muted, { marginTop: 6 }]}>{t.publicReport.priceBasedOn(view.price.comparables.length, view.price.searchedOn)}</Text>
-            {view.price.comparables.map((c) => (
-              <View key={c.url} style={[s.row, { paddingVertical: 3 }]}>
-                <Link src={c.url} style={[s.small, { flex: 1, color: C.olive }]}>
-                  {c.title}
-                  {` (${[c.host, c.detail].filter(Boolean).join(" · ")})`}
-                </Link>
-                {c.priceText ? <Text style={[s.small, s.mono]}>{c.priceText}</Text> : null}
-              </View>
-            ))}
-            <Text style={[s.small, s.muted, { marginTop: 6 }]}>{t.publicReport.priceDisclaimer}</Text>
-          </View>
-        ) : null}
-
-        {photos && photos.length > 0 ? (
-          <View style={s.section}>
-            <SectionTitle title={t.publicReport.photos} aside={t.publicReport.photoCount(photos.length)} />
-            <View style={s.photoGrid}>
-              {photos.map((p) => (
-                <View key={p.key} style={s.photoCell} wrap={false}>
-                  <PdfPicture src={images.get(p.key)!} style={s.photo} />
-                  <Text style={s.photoLabel}>{p.label}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
-
+        {/* Proof before promise: the damage notes come before the price and the photo pages. */}
         {view.findings ? (
           <View style={s.section}>
             <SectionTitle title={t.publicReport.findings} aside={t.publicReport.findingCount(view.findings.length)} />
@@ -270,6 +252,50 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
           </View>
         ) : null}
 
+        {view.price ? (
+          <View style={s.section}>
+            {/* The range, how it was reached and its caveat stay together. */}
+            <View wrap={false}>
+              <SectionTitle title={t.publicReport.price} />
+              <Text style={[s.mono, { fontSize: 15 }]}>{view.price.rangeText}</Text>
+              <Text style={[s.small, { color: C.muted, marginTop: 3 }]}>
+                {view.price.adjusted
+                  ? t.publicReport.priceAdjusted(view.price.marketRangeText, view.price.adjustmentText, view.scoreText)
+                  : t.publicReport.priceUnadjusted(view.price.marketRangeText)}
+              </Text>
+              {view.price.summary ? <Text style={[s.small, { marginTop: 4 }]}>{view.price.summary}</Text> : null}
+              <Text style={[s.small, s.muted, { marginTop: 4 }]}>{t.publicReport.priceDisclaimer}</Text>
+            </View>
+            {/* The listings stay in one piece: on this page if they fit, otherwise together on the next. */}
+            <View wrap={false}>
+              <Text style={[s.small, s.muted, { marginTop: 6 }]}>{t.publicReport.priceBasedOn(view.price.comparables.length, view.price.searchedOn)}</Text>
+              {view.price.comparables.map((c) => (
+                <View key={c.url} style={[s.row, { paddingVertical: 3 }]} wrap={false}>
+                  <Link src={c.url} style={[s.small, { flex: 1, color: C.olive }]}>
+                    {c.title}
+                    {` (${[c.host, c.detail].filter(Boolean).join(" · ")})`}
+                  </Link>
+                  {c.priceText ? <Text style={[s.small, s.mono]}>{c.priceText}</Text> : null}
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {photos && photos.length > 0 ? (
+          <View style={s.section}>
+            <SectionTitle title={t.publicReport.photos} aside={t.publicReport.photoCount(photos.length)} />
+            <View style={s.photoGrid}>
+              {photos.map((p) => (
+                <View key={p.key} style={s.photoCell} wrap={false}>
+                  <PdfPicture src={images.get(p.key)!} style={s.photo} />
+                  <Text style={s.photoLabel}>{p.label}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         {view.checklist ? (
           <View style={s.section}>
             <SectionTitle
@@ -278,10 +304,14 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
             />
             {view.checklist.groups.map((g) => (
               <View key={g.key}>
-                <Text style={s.groupTitle} minPresenceAhead={30}>
-                  {g.label}
-                </Text>
-                {g.items.map((item) => (
+                {/* A group's heading never sits alone at the foot of a page: it travels with its first row. */}
+                <View wrap={false}>
+                  <Text style={s.groupTitle}>{g.label}</Text>
+                  {g.items.slice(0, 1).map((item) => (
+                    <CheckRow key={item.key} item={item} />
+                  ))}
+                </View>
+                {g.items.slice(1).map((item) => (
                   <CheckRow key={item.key} item={item} />
                 ))}
               </View>
@@ -307,13 +337,15 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
             <Text style={[s.small, s.muted]}>{t.publicReport.inspectedBy}</Text>
             <Text style={{ fontWeight: 700 }}>{view.dealer.name}</Text>
             <Text style={[s.small, s.muted, { marginTop: 4 }]}>
-              <Link src={reportUrl} style={{ color: C.olive }}>
-                {reportUrl}
+              {`${t.publicReport.verifyAt} `}
+              <Link src={reportUrl} style={{ color: C.olive, fontFamily: MONO }}>
+                {reportUrl.replace(/^https?:\/\//, "")}
               </Link>
-              {` · ${t.publicReport.madeWith}`}
+              {` ${t.publicReport.pdfScan}`}
             </Text>
           </View>
-          <PdfPicture src={PDF_ART.seal} style={s.seal} />
+          {/* No seal: reports are run by the person sharing them, not issued by Treadmark. */}
+          <QrCode url={reportUrl} />
         </View>
       </Page>
     </Document>

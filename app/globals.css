@@ -5,16 +5,141 @@
 @import "../brand/tokens/treadmark-base.css";
 @import "../brand/tokens/treadmark-tailwind-v4.css";
 
-:root {
-  /* Light only for now: <html data-theme="light"> in app/layout.tsx. Remove that attribute to let dark mode
-     follow the phone once every screen has been checked in dark. */
-  color-scheme: light;
+/*
+ * Motion (brand book, "Motion"): dur-fast for presses and ticks, dur-base for sheets and toasts.
+ * Things fade or slide in once; nothing bounces.
+ */
+@theme inline {
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: var(--dur-fast);
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+
+  --animate-fade-in: fade-in var(--dur-base) var(--ease-standard);
+  --animate-rise-in: rise-in var(--dur-base) var(--ease-standard);
+  --animate-sheet-in: sheet-in var(--dur-base) var(--ease-standard);
+  --animate-pop: pop var(--dur-fast) var(--ease-standard);
+  --animate-spin: spin var(--dur-spin) linear infinite;
+  --animate-bar-in: bar-in var(--dur-slow) var(--ease-standard) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes bar-in {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.9);
+      opacity: 0;
+    }
+  }
 }
+
+/* The logo shows its colour artwork on light grounds and the reverse artwork on dark ones (components/logo.tsx). */
+.tm-logo-light { display: var(--logo-light, block); }
+.tm-logo-dark { display: var(--logo-dark, none); }
+[data-theme="light"] { --logo-light: block; --logo-dark: none; }
+[data-theme="dark"] { --logo-light: none; --logo-dark: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --logo-light: none; --logo-dark: block; }
+}
+
+:root {
+  /* The app follows the phone's light or dark setting (the brand tokens switch on prefers-color-scheme).
+     This line makes the browser's own parts follow too: date pickers, select lists, scrollbars. */
+  color-scheme: light dark;
+}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
 
 html {
   -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+  /* Keep focused or scrolled-to items clear of the sticky header and bottom action bar. */
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(var(--sticky-bar-height, 0px) + 1.5rem);
 }
 
 body {
   @apply bg-bg text-text antialiased;
+}
+
+/*
+ * No one-word last lines in running text, and headings that break into even lines. In the base
+ * layer, so a `text-balance` utility on a short line (the disclaimer) still wins.
+ */
+@layer base {
+  p,
+  li,
+  dd,
+  figcaption,
+  summary {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/*
+ * Overlines are Latin only (brand book, type scale): Devanagari has no capitals and must not be
+ * letter-spaced, so in Hindi an overline reads as a small strong caption instead.
+ */
+:lang(hi) .caps {
+  font: var(--type-caption-strong);
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+::selection {
+  background: var(--accent-tint);
+}
+
+dialog::backdrop {
+  /* Lighter than the photo scrim, so the screen behind a sheet stays recognisable. */
+  background: color-mix(in srgb, var(--scrim-75) 70%, transparent);
+}
+dialog[open]::backdrop {
+  animation: var(--animate-fade-in);
+}
+
+/*
+ * Reduced motion keeps the feedback and drops the movement: sheets, toasts and new cards fade in
+ * instead of sliding, presses don't shrink, and nothing pulses or scrolls smoothly. The brand base
+ * layer cuts every animation to 1ms; the spinner is put back, because it is the only sign that
+ * something is still happening.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-spin {
+    animation-duration: var(--dur-spin) !important;
+  }
+  .animate-pulse {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scale: none !important;
+  }
 }

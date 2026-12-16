@@ -1,16 +1,30 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { Button, LinkButton, buttonClass } from "@/components/button";
-import { FormError } from "@/components/field";
-import { ChatIcon, CheckIcon, DownloadIcon } from "@/components/icons";
-import { ContactButtons, ReportView } from "@/components/report/report-view";
-import { reportPdfPath, reportPath, whatsappShareUrl } from "@/lib/report/share";
-import { REPORT_SECTIONS, applyHidden, type ReportSection, type ReportView as View } from "@/lib/report/view";
-import { PRICE } from "@/lib/config";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/i18n-provider";
+import { AlertIcon, ArrowRightIcon, ChatIcon, CheckIcon, ChevronDownIcon, CopyIcon, DownloadIcon, ExternalIcon, RefreshIcon, SearchIcon, Spinner } from "@/components/icons";
+import { RememberStep } from "@/components/remember-step";
+import {
+  Button,
+  Card,
+  CardHeader,
+  ConfirmSheet,
+  FormError,
+  LinkButton,
+  ProgressBar,
+  StepHeader,
+  StickyBar,
+  Switch,
+  buttonClass,
+  inputClass,
+  useToast,
+} from "@/components/ui";
+import { ContactButtons, ReportView } from "@/components/report/report-view";
+import { ShareButton } from "@/components/report/share-button";
+import { PRICE } from "@/lib/config";
+import { reportPdfPath, reportPath, whatsappShareUrl } from "@/lib/report/share";
+import { REPORT_SECTIONS, applyHidden, maskReg, type ReportSection, type ReportView as View } from "@/lib/report/view";
 import { estimatePrice, publishReport, saveHiddenSections } from "./actions";
 
 type Props = {
@@ -22,9 +36,14 @@ type Props = {
   view: View;
   initialHidden: ReportSection[];
   published: { slug: string; url: string } | null;
+  /** Price searches still allowed for this car today. */
+  searchesLeft: number;
 };
 
-export function ReportManager({ carId, ready, unreviewed, credits, view, initialHidden, published }: Props) {
+/** Seconds after which the price search shows its next step, so a minute-long wait shows progress. */
+const PRICE_STAGES = [0, 10, 25] as const;
+
+export function ReportManager({ carId, ready, unreviewed, credits, view, initialHidden, published, searchesLeft }: Props) {
   const t = useT();
   const router = useRouter();
   const [hidden, setHidden] = useState<ReportSection[]>(initialHidden);
@@ -32,12 +51,22 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [outOfCredits, setOutOfCredits] = useState(credits < 1);
-  const [copied, setCopied] = useState<"idle" | "done" | "error">("idle");
-  const [estimating, setEstimating] = useState(false);
+  // A rating changed to Attention or Fail after the checklist was finished, and left without a note.
+  const [notesMissing, setNotesMissing] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const toast = useToast();
   const [priceError, setPriceError] = useState<string | null>(null);
+  // Seconds since the price search started, or null when not searching.
+  const [searching, setSearching] = useState<number | null>(null);
   // Saves run one after another, always sending the latest choice.
   const latest = useRef(hidden);
   const chain = useRef(Promise.resolve());
+
+  useEffect(() => {
+    if (searching === null) return;
+    const id = setTimeout(() => setSearching((s) => (s === null ? null : s + 1)), 1000);
+    return () => clearTimeout(id);
+  }, [searching]);
 
   function toggle(section: ReportSection) {
     const next = hidden.includes(section) ? hidden.filter((s) => s !== section) : [...hidden, section];
@@ -63,9 +92,12 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
       const res = await publishReport(carId, hidden);
       if (!res.ok) {
         if (res.code === "no_credits") setOutOfCredits(true);
+        if (res.code === "notes_missing") setNotesMissing(true);
         setPublishError(res.error);
         return;
       }
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      toast.show({ tone: "success", message: t.report.published });
       router.refresh();
     } catch {
       setPublishError(navigator.onLine ? t.report.errors.publish : t.common.offline);
@@ -76,7 +108,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
 
   async function onEstimate() {
     setPriceError(null);
-    setEstimating(true);
+    setSearching(0);
     try {
       const res = await estimatePrice(carId);
       if (res.ok) router.refresh();
@@ -84,7 +116,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
     } catch {
       setPriceError(navigator.onLine ? t.report.price.errors.failed : t.common.offline);
     } finally {
-      setEstimating(false);
+      setSearching(null);
     }
   }
 
@@ -92,178 +124,242 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
     if (!published) return;
     try {
       await navigator.clipboard.writeText(published.url);
-      setCopied("done");
+      toast.show({ tone: "success", message: t.report.copied });
     } catch {
-      setCopied("error");
+      toast.show({ tone: "error", message: t.report.errors.copy });
     }
   }
 
   const preview = applyHidden(view, hidden);
-  const shareText = published ? t.report.shareMessage(view.car.title || view.car.regNumber, view.car.regNumber, view.scoreText, published.url) : "";
+  const shareText = published ? t.report.shareMessage(view.car.title || maskReg(view.car.regNumber), maskReg(view.car.regNumber), view.scoreText, published.url) : "";
+  const stage = searching === null ? 0 : PRICE_STAGES.filter((s) => searching >= s).length - 1;
+  const canPublish = ready && !published;
 
+  const stepLabels = [t.car.stepPhotos, t.car.stepFindings, t.car.stepChecklist, t.car.stepReport];
   return (
-    <div className="flex flex-col gap-4">
-      <Link href={`/app/cars/${carId}`} className="-ml-1 inline-flex min-h-11 items-center self-start px-1 text-sm font-medium text-accent">
-        ← {t.report.backToCar}
-      </Link>
-
-      <header>
-        <h1 className="text-xl font-bold">{published ? t.report.publishedTitle : t.report.previewTitle}</h1>
-        <p className="text-sm text-text-muted">
-          <span className="font-mono font-medium tracking-[0.08em]">{view.car.regNumber}</span>
-          {view.car.title && ` · ${view.car.title}`}
-        </p>
-        {!published && <p className="mt-2 text-sm text-text-muted">{t.report.previewSubtitle}</p>}
-      </header>
+    <div className="flex flex-1 flex-col gap-6">
+      <RememberStep carId={carId} step="report" />
+      <StepHeader
+        step={4}
+        labels={stepLabels}
+        stepLabel={t.common.stepOf(4, 4)}
+        back={{ href: `/app/cars/${carId}`, label: t.report.backToCar }}
+        title={published ? t.report.publishedTitle : t.report.previewTitle}
+        meta={
+          <>
+            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{view.car.regNumber}</span>
+            {view.car.title && ` · ${view.car.title}`}
+          </>
+        }
+        description={published ? undefined : t.report.previewSubtitle}
+      />
 
       {!ready && (
-        <section className="flex flex-col gap-3 rounded-lg border border-attention bg-attention-tint p-4">
-          <p className="text-sm text-attention">{t.report.notReady}</p>
-          <LinkButton href={`/app/cars/${carId}`} variant="secondary">
-            {t.report.goToInspection}
-          </LinkButton>
-        </section>
+        <Card tone="brand" className="flex items-start gap-4">
+          <AlertIcon className="mt-0.5" />
+          <p className="type-body-sm">{t.report.notReady}</p>
+        </Card>
       )}
 
       {unreviewed > 0 && (
-        <section className="flex items-center gap-3 rounded-lg border border-attention bg-attention-tint p-4">
-          <p className="flex-1 text-sm text-attention">{t.report.unreviewed(unreviewed)}</p>
-          <LinkButton href={`/app/cars/${carId}/findings`} variant="secondary" className="min-h-11 shrink-0 px-3 text-sm">
+        <Card tone="brand" className="flex flex-wrap items-center gap-4">
+          <p className="min-w-0 flex-1 type-body-sm">{t.report.unreviewed(unreviewed)}</p>
+          <LinkButton href={`/app/cars/${carId}/findings`} variant="secondary" size="sm" className="shrink-0">
             {t.report.reviewNotes}
           </LinkButton>
-        </section>
+        </Card>
       )}
 
       {published && (
-        <section className="flex flex-col gap-3 rounded-lg border border-accent bg-accent-tint p-4">
-          <div>
-            <h2 className="flex items-center gap-1.5 font-semibold text-accent">
-              <CheckIcon size={18} />
-              {t.report.published}
-            </h2>
-            {view.publishedOn && <p className="text-sm text-text-muted">{t.report.publishedOn(view.publishedOn)}</p>}
+        <Card as="section" className="flex animate-rise-in flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-sunken text-text">
+              <CheckIcon size={20} />
+            </span>
+            <div className="flex flex-col">
+              <h2 className="type-title-sm">{t.report.published}</h2>
+              {view.publishedOn && <p className="type-body-sm text-text-muted">{t.report.publishedOn(view.publishedOn)}</p>}
+            </div>
           </div>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            {t.report.link}
-            <input readOnly value={published.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-base font-normal" />
-          </label>
-          <a href={whatsappShareUrl(shareText)} target="_blank" rel="noopener" className={buttonClass("primary")}>
-            <ChatIcon size={18} />
-            {t.report.shareWhatsApp}
+          {/* What the buyer sees in WhatsApp before tapping the link; tapping it opens the report. */}
+          <a href={reportPath(published.slug)} target="_blank" rel="noopener" className="block overflow-hidden rounded-md border border-border bg-bg transition-colors hover:border-border-control">
+            {/* eslint-disable-next-line @next/next/no-img-element -- generated link preview image */}
+            <img src={`${reportPath(published.slug)}/og.png`} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full bg-surface object-cover" />
+            <span className="flex min-h-11 items-center justify-between gap-2 px-4 type-caption text-text-muted">
+              {t.report.previewCard}
+              <span className="inline-flex shrink-0 items-center gap-1 type-label text-button-ghost-fg">
+                {t.report.openReport}
+                <ExternalIcon size={16} />
+              </span>
+            </span>
           </a>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={onCopy} className="px-3 text-sm">
-              {copied === "done" ? (
-                <>
-                  <CheckIcon size={16} />
-                  {t.report.copied}
-                </>
-              ) : (
-                t.report.copyLink
-              )}
+          {/* Two everyday actions; WhatsApp is the primary one, in the bottom bar. */}
+          {/* Each button is as wide as its label needs, then they share what is left: both stay on one line at 360px. */}
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={onCopy} icon={<CopyIcon size={18} />} className="flex-auto !px-2 type-label">
+              {t.report.copyLink}
             </Button>
-            <a href={reportPath(published.slug)} target="_blank" rel="noopener" className={buttonClass("secondary", "px-3 text-sm")}>
-              {t.report.openReport}
+            <a href={reportPdfPath(published.slug)} className={buttonClass("secondary", "flex-auto !px-2 type-label", false, "sm")}>
+              <DownloadIcon size={18} />
+              {t.report.downloadPdf}
             </a>
           </div>
-          <a href={reportPdfPath(published.slug)} className={buttonClass("secondary", "text-sm")}>
-            <DownloadIcon size={18} />
-            {t.report.downloadPdf}
-          </a>
-          {copied === "error" && <FormError message={t.report.errors.copy} />}
-          <p className="text-xs text-text-muted">
+          <ShareButton url={published.url} title={shareText} text={shareText} label={t.report.shareOther} className={buttonClass("ghost", "self-center", false, "sm")} />
+          <label className="flex flex-col gap-[var(--field-gap)] type-label">
+            {t.report.link}
+            <input
+              readOnly
+              value={published.url}
+              onFocus={(e) => e.currentTarget.select()}
+              className={`${inputClass} bg-input-disabled-bg font-mono text-text-muted`}
+            />
+          </label>
+          <p className="type-caption text-text-muted">
             {t.report.liveHint} {t.report.pdfHint}
           </p>
-        </section>
+        </Card>
       )}
 
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-        <div>
-          <h2 className="font-semibold">{t.report.price.title}</h2>
-          {view.price ? (
-            <>
-              <p className="mt-1 font-mono text-2xl font-medium">{view.price.rangeText}</p>
-              <p className="text-xs text-text-subtle">
-                {view.price.searchedOn} · {hidden.includes("price") ? t.report.price.hiddenOnReport : t.report.price.shownOnReport}
-              </p>
-            </>
-          ) : (
-            <p className="mt-1 text-sm text-text-muted">{t.report.price.intro}</p>
-          )}
-        </div>
-        {estimating ? (
-          <p role="status" className="flex items-center gap-3 text-sm text-text-muted">
-            <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-            {t.report.price.running}
-          </p>
-        ) : (
-          <Button variant={view.price ? "secondary" : "primary"} onClick={onEstimate}>
-            {view.price ? t.report.price.refresh : t.report.price.run}
-          </Button>
-        )}
-        {!view.price && !estimating && <p className="text-center text-xs text-text-subtle">{t.report.price.free(PRICE.maxPerCarPerDay)}</p>}
-        <FormError message={priceError} />
-      </section>
-
-      <section className="rounded-lg border border-border bg-surface p-4">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">{t.report.sectionsTitle}</h2>
-          {sectionsSave === "saving" && <p className="text-xs text-text-subtle">{t.report.savingSections}</p>}
-          {sectionsSave === "saved" && <p className="text-xs text-accent">{t.report.sectionsSaved}</p>}
-        </div>
-        <ul className="divide-y divide-border">
+      <Card as="section">
+        <CardHeader
+          title={t.report.sectionsTitle}
+          aside={
+            sectionsSave === "saving" ? (
+              <span className="inline-flex items-center gap-1.5 type-caption">
+                <Spinner className="size-3.5" />
+                {t.report.savingSections}
+              </span>
+            ) : sectionsSave === "saved" ? (
+              <span className="inline-flex animate-fade-in items-center gap-1 type-caption-strong text-text-muted">
+                <CheckIcon size={14} />
+                {t.report.sectionsSaved}
+              </span>
+            ) : null
+          }
+        />
+        <ul className="-my-2 divide-y divide-border">
           {REPORT_SECTIONS.filter((section) => section !== "price" || view.price).map((section) => {
             const shown = !hidden.includes(section);
             return (
               <li key={section}>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={shown}
-                  onClick={() => toggle(section)}
-                  className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
-                >
-                  <span>
-                    <span className="block font-medium">{t.report.sections[section]}</span>
-                    <span className={`block text-xs ${shown ? "text-text-subtle" : "text-attention"}`}>{shown ? t.report.shownToBuyers : t.report.hiddenFromBuyers}</span>
-                  </span>
-                  <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${shown ? "bg-accent" : "bg-border-control"}`}>
-                    <span className={`absolute top-0.5 size-6 rounded-full bg-surface shadow transition-transform ${shown ? "translate-x-5.5" : "translate-x-0.5"}`} />
-                  </span>
-                </button>
+                <Switch checked={shown} onChange={() => toggle(section)} label={t.report.sections[section]} description={shown ? t.report.shownToBuyers : t.report.hiddenFromBuyers} />
               </li>
             );
           })}
         </ul>
-        {sectionsSave === "error" && <FormError message={t.report.errors.sections} />}
-      </section>
+        {sectionsSave === "error" && (
+          <div className="mt-4">
+            <FormError message={t.report.errors.sections} />
+          </div>
+        )}
+      </Card>
 
-      {ready && !published && (
-        <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-          {outOfCredits ? (
+      <Card as="section" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="type-heading-2">{t.report.price.title}</h2>
+          {view.price ? (
             <>
-              <p className="text-sm font-medium text-attention">{t.report.noCredits}</p>
-              <LinkButton href={`/app/credits?next=${encodeURIComponent(`/app/cars/${carId}/report`)}`}>{t.report.buyCredits}</LinkButton>
+              <p className="type-heading-1 tabular">{view.price.rangeText}</p>
+              <p className="type-caption text-text-muted">
+                {view.price.searchedOn} · {hidden.includes("price") ? t.report.price.hiddenOnReport : t.report.price.shownOnReport}
+              </p>
+            </>
+          ) : (
+            <p className="type-body-sm text-text-muted">{t.report.price.intro}</p>
+          )}
+        </div>
+        {searching !== null ? (
+          <div role="status" className="flex animate-rise-in flex-col gap-2 rounded-md bg-accent-tint p-4">
+            <p className="flex items-center gap-2 type-label text-accent-hover">
+              <Spinner />
+              {t.report.price.stages[stage]}
+            </p>
+            <ProgressBar value={Math.min(57, searching)} max={60} label={t.report.price.stages[stage]} size="sm" className="!bg-surface" />
+            <p className="type-caption text-accent-hover tabular">{t.report.price.elapsed(searching)}</p>
+          </div>
+        ) : (
+          <Button variant={view.price ? "secondary" : "primary"} onClick={onEstimate} disabled={searchesLeft < 1} icon={view.price ? <RefreshIcon size={18} /> : <SearchIcon size={18} />}>
+            {view.price ? t.report.price.refresh : t.report.price.run}
+          </Button>
+        )}
+        {searching === null && (
+          <p className="text-center type-caption text-text-muted">
+            {searchesLeft < 1 ? t.report.price.errors.limit(PRICE.maxPerCarPerDay) : t.report.price.left(searchesLeft, PRICE.maxPerCarPerDay)}
+          </p>
+        )}
+        <FormError message={priceError} />
+      </Card>
+
+      {/*
+        The buyer's view. Before publishing it is the thing to check, so it is open; once the report is
+        published it folds away (the link above opens the real one), which keeps this screen short.
+      */}
+      <details {...(published ? {} : { open: true })} className="group border-t border-dashed border-border-control pt-2">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-sm type-title-sm transition-colors hover:bg-surface-sunken [&::-webkit-details-marker]:hidden">
+          {t.report.previewLabel}
+          <ChevronDownIcon size={20} className="text-text-muted transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="pt-2">
+          <ReportView view={preview} t={t} pdfHref={null} titleAs="h2" />
+          <div className="mt-4">
+            <ContactButtons view={preview} t={t} preview />
+          </div>
+        </div>
+      </details>
+
+      <ConfirmSheet
+        open={confirmPublish}
+        onClose={() => setConfirmPublish(false)}
+        title={t.report.publishConfirm}
+        description={t.report.publishCost(credits)}
+        confirmLabel={t.report.publish}
+        cancelLabel={t.common.cancel}
+        closeLabel={t.common.close}
+        variant="primary"
+        errorFallback={t.report.errors.publish}
+        onConfirm={() => {
+          void onPublish();
+        }}
+      />
+
+      <StickyBar>
+        {canPublish ? (
+          outOfCredits ? (
+            <>
+              <p className="text-center type-label">{t.report.noCredits}</p>
+              <LinkButton href={`/app/credits?next=${encodeURIComponent(`/app/cars/${carId}/report`)}`}>
+                {t.report.buyCredits}
+                <ArrowRightIcon size={20} />
+              </LinkButton>
+            </>
+          ) : notesMissing ? (
+            <>
+              <p className="text-center type-label">{t.report.errors.notesMissing}</p>
+              <LinkButton href={`/app/cars/${carId}/checklist`}>
+                {t.report.openChecklist}
+                <ArrowRightIcon size={20} />
+              </LinkButton>
             </>
           ) : (
             <>
-              <Button onClick={onPublish} loading={publishing}>
+              {publishError && <FormError message={publishError} />}
+              <Button onClick={() => setConfirmPublish(true)} loading={publishing}>
                 {publishing ? t.report.publishing : t.report.publish}
               </Button>
-              <p className="text-center text-sm text-text-subtle">{t.report.publishCost(credits)}</p>
+              <p className="text-center type-body-sm text-text-muted">{t.report.publishCost(credits)}</p>
             </>
-          )}
-          {publishError && !outOfCredits && <FormError message={publishError} />}
-        </section>
-      )}
-
-      <section aria-label={t.report.previewLabel} className="rounded-3xl border-2 border-dashed border-border-control bg-bg p-3">
-        <p className="mb-3 text-center type-overline uppercase tracking-[0.06em] text-text-subtle">{t.report.previewLabel}</p>
-        <ReportView view={preview} t={t} pdfHref={null} />
-        <div className="mt-4">
-          <ContactButtons view={preview} t={t} preview />
-        </div>
-      </section>
+          )
+        ) : published ? (
+          <a href={whatsappShareUrl(shareText)} target="_blank" rel="noopener" className={buttonClass("primary")}>
+            <ChatIcon />
+            {t.report.shareWhatsApp}
+          </a>
+        ) : (
+          <LinkButton href={`/app/cars/${carId}`} variant="secondary">
+            {t.report.goToInspection}
+          </LinkButton>
+        )}
+      </StickyBar>
     </div>
   );
 }

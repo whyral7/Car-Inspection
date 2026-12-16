@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { applyHidden, buildReportView, hiddenSectionsSchema, parseHiddenSections, summaryParts, type ReportInput } from "./view";
+import { applyHidden, buildReportView, checkCounts, flaggedChecks, hiddenSectionsSchema, parseHiddenSections, summaryParts, type ReportInput } from "./view";
 
 const input = (patch: Partial<ReportInput> = {}): ReportInput => ({
   slug: "k7m2p9xa4c",
+  code: "TM-2610-00042",
   publishedAt: "2026-10-19T06:30:00Z",
   dealer: { user_type: "dealer", business_name: "Sharma Motors", owner_name: "Ravi Sharma", phone: "919876543210", city: "Pune", address: "FC Road", logoUrl: null },
   car: {
@@ -49,6 +50,11 @@ describe("buildReportView", () => {
     expect(view.score).toBe(6.6);
     expect(view.scoreText).toBe("6.6");
     expect(view.band).toBe("good");
+  });
+
+  it("carries the report ID, and has none before the first publish", () => {
+    expect(buildReportView(input(), [], now).code).toBe("TM-2610-00042");
+    expect(buildReportView(input({ slug: null, code: null, publishedAt: null }), [], now).code).toBeNull();
   });
 
   it("shows only accepted notes, worst first, then in photo order", () => {
@@ -163,8 +169,22 @@ describe("hidden sections", () => {
 
 describe("summaryParts", () => {
   it("only mentions shown sections", () => {
-    const view = buildReportView(input(), ["checklist"], now);
+    const view = buildReportView(input(), ["checklist", "documents"], now);
     expect(summaryParts(view)).toEqual(["2 photos.", "3 damage notes."]);
+  });
+
+  it("counts the document checks too, so a document problem is never left out", () => {
+    const base = input();
+    const withDocProblem = { ...base, checklist: [...base.checklist.filter((c) => c.item_key !== "rc_original"), { item_key: "rc_original", result: "fail" as const, note: null }] };
+    const view = buildReportView(withDocProblem, [], now);
+    expect(checkCounts(view)).toEqual({ ok: 1, attention: 1, fail: 2, na: 1 });
+    expect(flaggedChecks(view).fail).toHaveLength(2);
+    expect(summaryParts(view).at(-1)).toContain("2 Fail");
+  });
+
+  it("names flagged items only from shown sections", () => {
+    const view = buildReportView(input(), ["checklist"], now);
+    expect(flaggedChecks(view)).toEqual({ attention: [], fail: [] });
   });
 });
 
