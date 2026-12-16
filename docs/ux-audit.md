@@ -806,10 +806,10 @@ Every screen is at 4 or more. Hindi stays at 4, not 5, because it was checked by
 
 | Item | Why it's open |
 |---|---|
-| Report ID in the book's `TM-2611-04821` format | Needs a sequence column in the database. The link code is shown in mono until then |
-| QR code on the PDF and sticker | Needs a small new dependency |
-| The "Inspected" seal on self-run reports | The voice rules ban "certified" without a seal. Today the seal goes on every published report |
-| A note required under Attention and Fail | The checklist spec blocks submission without evidence. That changes behaviour, so it wasn't done |
+| ~~Report ID in the book's `TM-2611-04821` format~~ | Done in round 7: `reports.code`, numbered per month at first publish (`20261216000800_report_codes.sql`). The link code stays the address |
+| ~~QR code on the PDF~~ | Done in round 7: vector QR to the live report in the sign-off, where the seal was (`qrcode-generator`, no dependencies). Scans from a black-and-white print. The sticker doesn't exist yet |
+| ~~The "Inspected" seal on self-run reports~~ | Done in round 7: no seal on self-run reports (all reports today). Kept for a future tier where Treadmark does the inspection |
+| ~~A note required under Attention and Fail~~ | Done in round 7: finishing and the first publish need a note (3+ characters) under each. The bottom bar walks to each one; folded rows say "Needs a note" |
 | Native Hindi read-through | Rules and layout are checked; idiom needs a Hindi-first reader |
 | ~~Dark mode stays pinned to light~~ | Done in round 6 (section 9): the app follows the phone's setting |
 
