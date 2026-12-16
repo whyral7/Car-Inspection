@@ -812,6 +812,8 @@ Every screen is at 4 or more. Hindi stays at 4, not 5, because it was checked by
 | ~~A note required under Attention and Fail~~ | Done in round 7: finishing and the first publish need a note (3+ characters) under each. The bottom bar walks to each one; folded rows say "Needs a note" |
 | Native Hindi read-through | Rules and layout are checked; idiom needs a Hindi-first reader |
 | ~~Dark mode stays pinned to light~~ | Done in round 6 (section 9): the app follows the phone's setting |
+| ~~A box round the logo in dark mode~~ | Found after round 6: the supplied reverse logos carry a brand-night background, which shows on the lighter dark surfaces. `brand/scripts/optimise-logos.py` now drops a full-size background from the web copies; service worker cache bumped so installed apps pick it up |
+| ~~The seal on the site's link preview~~ | Done with the seal decision: the home page preview no longer shows "Treadmark Inspected", since users run their own inspections |
 
 ### Proposals for the style guide (the book's own change process)
 
