@@ -77,6 +77,7 @@ export async function loadReport(client: Client, carId: string, { signUrls = tru
 
   const input: ReportInput = {
     slug: reportRes.data?.slug ?? null,
+    code: reportRes.data?.code ?? null,
     publishedAt: reportRes.data?.published_at ?? null,
     dealer: { ...profile, logoUrl: logoUrl(logoPath) },
     car: { ...car, fromRc: car.rc_raw !== null },

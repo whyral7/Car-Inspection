@@ -15,6 +15,7 @@ const sampleInput = (t: Strings): ReportInput => {
   };
   return {
     slug: null,
+    code: null,
     publishedAt: "2026-10-18T06:30:00.000Z",
     dealer: {
       user_type: "dealer",

@@ -27,6 +27,8 @@ export function parseHiddenSections(value: readonly string[] | null | undefined)
 
 export type ReportInput = {
   slug: string | null;
+  /** The report ID, "TM-2611-04821"; null until the first publish. */
+  code: string | null;
   publishedAt: string | null;
   /** The profile that shared the report: a dealer, a car owner or a buyer. */
   dealer: {
@@ -83,6 +85,8 @@ export type ReportCheckGroup = { key: ChecklistGroupKey; label: string; items: R
 
 export type ReportView = {
   slug: string | null;
+  /** The report ID shown in mono, "TM-2611-04821"; null until the first publish. */
+  code: string | null;
   /** "19 Oct 2026", or null before the first publish. */
   publishedOn: string | null;
   /** Date and 24-hour time for the printed report's header: "9 Nov 2026 · 11:42". */
@@ -207,6 +211,7 @@ export function buildReportView(input: ReportInput, hidden: readonly ReportSecti
 
   const full: ReportView = {
     slug: input.slug,
+    code: input.code,
     publishedOn: input.publishedAt ? formatDateTime(input.publishedAt) : null,
     publishedStamp: input.publishedAt ? formatTimestamp(input.publishedAt).replace(", ", " · ") : null,
     dealer: {

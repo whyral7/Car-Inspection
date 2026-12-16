@@ -3,6 +3,7 @@ import { applyHidden, buildReportView, checkCounts, flaggedChecks, hiddenSection
 
 const input = (patch: Partial<ReportInput> = {}): ReportInput => ({
   slug: "k7m2p9xa4c",
+  code: "TM-2610-00042",
   publishedAt: "2026-10-19T06:30:00Z",
   dealer: { user_type: "dealer", business_name: "Sharma Motors", owner_name: "Ravi Sharma", phone: "919876543210", city: "Pune", address: "FC Road", logoUrl: null },
   car: {
@@ -49,6 +50,11 @@ describe("buildReportView", () => {
     expect(view.score).toBe(6.6);
     expect(view.scoreText).toBe("6.6");
     expect(view.band).toBe("good");
+  });
+
+  it("carries the report ID, and has none before the first publish", () => {
+    expect(buildReportView(input(), [], now).code).toBe("TM-2610-00042");
+    expect(buildReportView(input({ slug: null, code: null, publishedAt: null }), [], now).code).toBeNull();
   });
 
   it("shows only accepted notes, worst first, then in photo order", () => {

@@ -63,7 +63,8 @@ export async function publishReport(carId: string, hiddenSections: string[]): Pr
     });
     if (!error) {
       await prebuildPdf(carId);
-      return { ok: true, ...data };
+      // Named fields: the RPC's report ID is also called `code`, which here means an error code.
+      return { ok: true, slug: data.slug, charged: data.charged, credits: data.credits };
     }
     if (error.code === "23505" && error.message.includes("slug")) continue;
     if (error.message === "no_credits") return { ok: false, error: t.report.errors.noCredits, code: "no_credits" };

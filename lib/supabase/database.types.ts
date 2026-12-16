@@ -88,6 +88,8 @@ export type ReportRow = {
   id: string;
   car_id: string;
   slug: string;
+  /** "TM-2611-04821": set by publish_report on the first publish (20261216000800_report_codes.sql). */
+  code: string | null;
   score: number | null;
   hidden_sections: string[];
   pdf_path: string | null;
@@ -177,7 +179,7 @@ export type Database = {
           p_score: number;
           p_hidden_sections: string[];
         };
-        Returns: { slug: string; charged: boolean; credits: number };
+        Returns: { slug: string; code: string; charged: boolean; credits: number };
       };
       // Service role only (Razorpay webhook).
       apply_razorpay_payment: {

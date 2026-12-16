@@ -184,7 +184,7 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
           <View style={{ alignItems: "flex-end" }}>
             <Text style={s.reportTag}>{t.publicReport.heading}</Text>
             {/* Report ID and time, top right, in mono. */}
-            {view.slug ? <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{t.publicReport.reportId(view.slug)}</Text> : null}
+            {view.code ? <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{t.publicReport.reportId(view.code)}</Text> : null}
             {view.publishedStamp ? (
               <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{[view.publishedStamp, view.dealer.city].filter(Boolean).join(" · ")}</Text>
             ) : null}

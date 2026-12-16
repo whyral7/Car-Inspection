@@ -208,7 +208,7 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
             // The page header already carries the Treadmark lockup, so the issuer is named in type here.
             <p className="min-w-0 truncate type-title-sm">{view.dealer.name}</p>
           )}
-          {view.slug && <p className="type-code-sm text-report-id">{t.publicReport.reportId(view.slug)}</p>}
+          {view.code && <p className="type-code-sm text-report-id">{t.publicReport.reportId(view.code)}</p>}
         </div>
         <div className="grid gap-[var(--report-padding)] p-[var(--report-padding)]">
           <div>
