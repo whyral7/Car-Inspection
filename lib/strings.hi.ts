@@ -727,6 +727,7 @@ export const hi: Strings = {
     ogAlt: en.publicReport.ogAlt,
     ogDescription: en.publicReport.ogDescription,
     pdfPage: en.publicReport.pdfPage,
+    pdfScan: en.publicReport.pdfScan,
   },
 
   credits: {

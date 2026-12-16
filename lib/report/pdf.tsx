@@ -6,11 +6,12 @@ import { formatPhone } from "@/lib/report/share";
 import { scoreBars } from "@/lib/score";
 import { en as t } from "@/lib/strings";
 import { FONT_FILES, PDF_ART } from "./brand-assets";
+import { qrPath } from "./qr";
 import { C, RESULT_COLORS, SEVERITY_COLORS, VERDICT_COLORS, type Verdict } from "./colors";
 import { dealerPlace, redFlags, type DetailRow, type ReportCheckItem, type ReportView } from "./view";
 
 // The same layout as the public page, on A4 Paper: header, car and score, photos, damage notes, checklist,
-// documents, disclaimer, seal. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
+// documents, disclaimer, then a QR code to the live report. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
 Font.register({
   family: "Martel Sans",
   fonts: [
@@ -76,7 +77,8 @@ const s = StyleSheet.create({
   groupTitle: { fontSize: 7, fontWeight: 600, color: C.subtle, textTransform: "uppercase", letterSpacing: 0.56, marginTop: 8, marginBottom: 1 },
   disclaimer: { marginTop: 18, padding: 10, borderRadius: 6, backgroundColor: C.sunken, fontWeight: 600, textAlign: "center" },
   signoff: { marginTop: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  seal: { width: 64, height: 64 },
+  // 64pt (23 mm) with the quiet zone, the seal's old slot, so the sign-off is no taller. Scans in black and white too.
+  qr: { width: 64, height: 64 },
   flag: { flexDirection: "row", gap: 8, padding: 8, borderRadius: 6, backgroundColor: VERDICT_COLORS.fail.bg, marginTop: 4 },
 });
 
@@ -103,6 +105,16 @@ function VerdictChip({ chip, label }: { chip: { fg: string; bg: string; glyph: V
       <Glyph kind={chip.glyph} color={chip.fg} />
       <Text style={[s.chipText, { color: chip.fg }]}>{label}</Text>
     </View>
+  );
+}
+
+/** The live report's link as a QR code, so a printout leads back to the report as published. */
+function QrCode({ url }: { url: string }) {
+  const { size, d } = qrPath(url);
+  return (
+    <Svg style={s.qr} viewBox={`0 0 ${size} ${size}`}>
+      <Path d={d} fill={C.ink} />
+    </Svg>
   );
 }
 
@@ -329,9 +341,11 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
               <Link src={reportUrl} style={{ color: C.olive, fontFamily: MONO }}>
                 {reportUrl.replace(/^https?:\/\//, "")}
               </Link>
+              {` ${t.publicReport.pdfScan}`}
             </Text>
           </View>
-          <PdfPicture src={PDF_ART.seal} style={s.seal} />
+          {/* No seal: reports are run by the person sharing them, not issued by Treadmark. */}
+          <QrCode url={reportUrl} />
         </View>
       </Page>
     </Document>

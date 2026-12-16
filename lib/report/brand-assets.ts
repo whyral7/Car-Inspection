@@ -20,7 +20,6 @@ export const FONT_FILES = {
 /** PNG paths for react-pdf, which takes raster images. */
 export const PDF_ART = {
   lockupSmall: dir("brand", "lockup-small-color.png"),
-  seal: dir("brand", "seal-olive.png"),
 } as const;
 
 /** Fonts for next/og ImageResponse. */

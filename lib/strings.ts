@@ -681,6 +681,8 @@ export const en = {
     ogAlt: (car: string, score: string) => `Inspection report for ${car}, condition score ${score} out of 10`,
     ogDescription: (reg: string, dealer: string, parts: string[]) => [`${reg} · Inspected by ${dealer}.`, ...parts].join(" "),
     pdfPage: (n: number, total: number) => `Page ${n} of ${total}`,
+    /** After the report's link on the printed report, beside the QR code. */
+    pdfScan: "or scan the code.",
   },
 
   credits: {
