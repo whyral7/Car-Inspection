@@ -6,6 +6,10 @@ file). This removes points that sit on a straight run, within TOLERANCE of the o
 0.01 units on a 910-unit-wide drawing, about a thousandth of a pixel at header size. Nothing is redrawn
 or recoloured, and the supplied files in public/brand stay as the source.
 
+The supplied reverse files also carry a full-size brand-night background (#17141F). The app shows them on
+its own dark surfaces, where that square shows as a box round the logo (the brand rules: never box it), so
+the copies drop a rectangle that covers the whole drawing. The logo itself is unchanged.
+
 Writes public/brand/web/<same name>. components/logo.tsx reads from there.
 Run after the artwork changes:  python3 brand/scripts/optimise-logos.py
 """
@@ -24,6 +28,8 @@ FILES = [
     "treadmark-mark-small-reverse.svg",
 ]
 TOLERANCE = 0.01
+# A <rect> starting at the origin with no other attributes than its size and fill: a background.
+BACKGROUND = re.compile(r'<rect width="([\d.]+)" height="([\d.]+)" fill="#[0-9A-Fa-f]{6}"/>')
 
 
 def simplify(points, tolerance):
@@ -83,11 +89,22 @@ def optimise_path(d):
     return "".join(out)
 
 
+def drop_background(svg):
+    """Removes a rectangle the size of the viewBox, if there is one."""
+    box = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
+
+    def full_size(m):
+        same = box and abs(float(m.group(1)) - float(box.group(1))) < 1 and abs(float(m.group(2)) - float(box.group(2))) < 1
+        return "" if same else m.group(0)
+
+    return BACKGROUND.sub(full_size, svg)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name in FILES:
         source = open(os.path.join(SRC, name), encoding="utf8").read()
-        result = re.sub(r' d="([^"]*)"', lambda m: f' d="{optimise_path(m.group(1))}"', source)
+        result = re.sub(r' d="([^"]*)"', lambda m: f' d="{optimise_path(m.group(1))}"', drop_background(source))
         with open(os.path.join(OUT, name), "w", encoding="utf8") as handle:
             handle.write(result)
         print(f"{name}: {len(source)} -> {len(result)} bytes")

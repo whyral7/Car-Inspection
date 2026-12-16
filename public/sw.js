@@ -5,7 +5,7 @@
 //   an icon or logo file changes; the rest get new URLs whenever their content does.
 // Photo and checklist uploads that fail offline are kept in the page's own outbox (IndexedDB) and
 // sent when the app is next open and online.
-const CACHE = "treadmark-v6";
+const CACHE = "treadmark-v7";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/brand/web/treadmark-lockup-small-color.svg", "/brand/web/treadmark-lockup-small-reverse.svg"];
 
