@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloudUploadIcon, HelpIcon, PencilIcon, PlusIcon } from "@/components/icons";
 import { RememberStep } from "@/components/remember-step";
 import { Badge, Button, Card, ConfirmSheet, FormError, ProgressBar, Segmented, StepHeader, StickyBar, TextAreaField, TextButton, useToast, type BadgeTone, type SegmentOption } from "@/components/ui";
-import { CHECKLIST_GROUPS, CHECKLIST_KEYS, checklistProgress, isMustAnswer, type ChecklistKey } from "@/lib/checklist";
+import { CHECKLIST_GROUPS, CHECKLIST_KEYS, checklistProgress, hasNote, isMustAnswer, missingNotes, needsNote, type ChecklistKey } from "@/lib/checklist";
 import { FINDING_LIMITS } from "@/lib/findings";
 import { checklistOutbox } from "@/lib/outbox";
 import type { Strings } from "@/lib/strings";
@@ -169,10 +169,21 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }:
     });
   }
 
+  /** Opens an item's note box and puts the cursor in it. */
+  function goToNote(key: ChecklistKey) {
+    setActive(key);
+    update(key, { noteOpen: true });
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`item-${key}`);
+      el?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      el?.querySelector<HTMLElement>("textarea")?.focus({ preventScroll: true });
+    });
+  }
+
   function choose(key: ChecklistKey, result: ChecklistResult) {
     setActive(key);
-    // Open the note box for anything worth explaining to a buyer.
-    const openNote = result === "attention" || result === "fail" ? { noteOpen: true } : {};
+    // Attention and Fail need a note, so their note box opens straight away.
+    const openNote = needsNote(result) ? { noteOpen: true } : {};
     update(key, { result, ...openNote });
     void persist(key);
   }
@@ -232,6 +243,9 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }:
   const waiting = CHECKLIST_KEYS.filter((k) => items[k].save === "waiting").length;
   const label = t.checklist.progress(progress.done, progress.total);
   const nextKey = CHECKLIST_KEYS.find((k) => !items[k].result) ?? null;
+  // Every Attention and Fail needs a note before finishing; the bottom bar walks through them.
+  const noNote = missingNotes(CHECKLIST_KEYS.map((k) => ({ item_key: k, result: items[k].result, note: items[k].note })));
+  const ready = progress.complete && noNote.length === 0;
   // What "Mark the rest OK" would answer: never the safety and legal checks.
   const restEligible = CHECKLIST_KEYS.filter((k) => !items[k].result && !isMustAnswer(k));
 
@@ -342,14 +356,19 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }:
       />
 
       <StickyBar>
-        <p aria-live="polite" className={`flex items-center justify-center gap-2 text-center ${progress.complete ? "type-label text-text" : "type-body-sm text-text-muted"}`}>
-          {progress.complete && <CheckIcon size={16} />}
-          {progress.complete ? (finished ? t.checklist.finished : t.checklist.allDone) : t.checklist.finishHint(remaining)}
+        <p aria-live="polite" className={`flex items-center justify-center gap-2 text-center ${ready ? "type-label text-text" : "type-body-sm text-text-muted"}`}>
+          {ready && <CheckIcon size={16} />}
+          {ready ? (finished ? t.checklist.finished : t.checklist.allDone) : progress.complete ? t.checklist.notesNeeded(noNote.length) : t.checklist.finishHint(remaining)}
         </p>
-        <FormError message={finishError ?? (!online && progress.complete ? t.checklist.finishOffline : null)} />
-        {progress.complete ? (
+        <FormError message={finishError ?? (!online && ready ? t.checklist.finishOffline : null)} />
+        {ready ? (
           <Button onClick={() => void onFinish()} loading={finishing} disabled={!online}>
             {finished ? t.checklist.backToCarDone : t.checklist.finish}
+            <ArrowRightIcon size={20} />
+          </Button>
+        ) : progress.complete ? (
+          <Button onClick={() => goToNote(noNote[0])}>
+            {t.checklist.addNoteTo(t.checklist.items[noNote[0]].label)}
             <ArrowRightIcon size={20} />
           </Button>
         ) : (
@@ -376,12 +395,19 @@ function FoldedRow({ itemKey, item, onOpen, onRetry }: { itemKey: ChecklistKey; 
         type="button"
         onClick={onOpen}
         aria-expanded={false}
-        aria-label={`${label}: ${t.checklist.results[result]}. ${t.checklist.change}`}
+        aria-label={`${label}: ${t.checklist.results[result]}.${needsNote(result) && !hasNote(item.note) ? ` ${t.checklist.noteNeeded}.` : ""} ${t.checklist.change}`}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-4 py-2 pl-4 text-left transition-colors hover:bg-bg sm:pl-6"
       >
         <span className="min-w-0 flex-1">
           <span className="block type-title-sm break-words">{label}</span>
-          {item.note.trim() && <span className="block truncate type-body-sm text-text-muted">{item.note}</span>}
+          {needsNote(result) && !hasNote(item.note) ? (
+            <span className="flex items-center gap-1 type-caption-strong text-check-evidence">
+              <PencilIcon size={14} />
+              {t.checklist.noteNeeded}
+            </span>
+          ) : (
+            item.note.trim() && <span className="block truncate type-body-sm text-text-muted">{item.note}</span>
+          )}
         </span>
         <Badge tone={resultTone[result]}>{t.checklist.results[result]}</Badge>
         <ChevronDownIcon size={18} className="shrink-0 text-text-subtle" />
@@ -450,7 +476,7 @@ function ChecklistRow({
       )}
       {item.noteOpen && (
         <TextAreaField
-          label={t.checklist.noteLabel}
+          label={needsNote(item.result) ? t.checklist.noteLabelNeeded : t.checklist.noteLabel}
           name={`note-${itemKey}`}
           value={item.note}
           onChange={(e) => onNoteChange(e.target.value)}
@@ -459,7 +485,7 @@ function ChecklistRow({
           maxLength={FINDING_LIMITS.noteChars}
         />
       )}
-      {(item.result === "attention" || item.result === "fail") && !item.note.trim() && (
+      {needsNote(item.result) && !hasNote(item.note) && (
         // The brand's evidence line: a rating below Pass should say what was found.
         <p className="-mt-1 flex items-center gap-2 type-caption-strong text-check-evidence">
           <PencilIcon size={16} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKLIST_KEYS, MUST_ANSWER_KEYS, checklistProgress, isChecklistKey, isMustAnswer } from "./checklist";
+import { CHECKLIST_KEYS, MUST_ANSWER_KEYS, checklistProgress, hasNote, isChecklistKey, isMustAnswer, missingNotes, needsNote } from "./checklist";
 
 // Must match the item_key check constraint in supabase/migrations/20261019000000_init.sql.
 const DB_KEYS = [
@@ -31,5 +31,38 @@ describe("must-answer checks", () => {
     expect(MUST_ANSWER_KEYS).toEqual(expect.arrayContaining(["brakes", "flood_signs", "accident_signs", "rc_original"]));
     for (const key of MUST_ANSWER_KEYS) expect(CHECKLIST_KEYS).toContain(key);
     expect(isMustAnswer("horn")).toBe(false);
+  });
+});
+
+describe("required notes", () => {
+  it("asks for a note under Attention and Fail only", () => {
+    expect(needsNote("attention")).toBe(true);
+    expect(needsNote("fail")).toBe(true);
+    expect(needsNote("ok")).toBe(false);
+    expect(needsNote("na")).toBe(false);
+    expect(needsNote(null)).toBe(false);
+  });
+
+  it("doesn't count blank or token notes", () => {
+    expect(hasNote(null)).toBe(false);
+    expect(hasNote("   ")).toBe(false);
+    expect(hasNote(" . ")).toBe(false);
+    expect(hasNote("ok")).toBe(false);
+    expect(hasNote(" Worn ")).toBe(true);
+    expect(hasNote("जंग")).toBe(true);
+    expect(hasNote("घिसा")).toBe(true);
+  });
+
+  it("lists the items still missing a note, in checklist order", () => {
+    expect(
+      missingNotes([
+        { item_key: "spare_key", result: "fail", note: null },
+        { item_key: "brakes", result: "attention", note: "  " },
+        { item_key: "horn", result: "fail", note: "Doesn't work." },
+        { item_key: "lights", result: "ok", note: null },
+        { item_key: "battery", result: "na", note: null },
+      ]),
+    ).toEqual(["brakes", "spare_key"]);
+    expect(missingNotes([])).toEqual([]);
   });
 });

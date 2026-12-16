@@ -51,6 +51,8 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [outOfCredits, setOutOfCredits] = useState(credits < 1);
+  // A rating changed to Attention or Fail after the checklist was finished, and left without a note.
+  const [notesMissing, setNotesMissing] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const toast = useToast();
   const [priceError, setPriceError] = useState<string | null>(null);
@@ -90,6 +92,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
       const res = await publishReport(carId, hidden);
       if (!res.ok) {
         if (res.code === "no_credits") setOutOfCredits(true);
+        if (res.code === "notes_missing") setNotesMissing(true);
         setPublishError(res.error);
         return;
       }
@@ -326,6 +329,14 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
               <p className="text-center type-label">{t.report.noCredits}</p>
               <LinkButton href={`/app/credits?next=${encodeURIComponent(`/app/cars/${carId}/report`)}`}>
                 {t.report.buyCredits}
+                <ArrowRightIcon size={20} />
+              </LinkButton>
+            </>
+          ) : notesMissing ? (
+            <>
+              <p className="text-center type-label">{t.report.errors.notesMissing}</p>
+              <LinkButton href={`/app/cars/${carId}/checklist`}>
+                {t.report.openChecklist}
                 <ArrowRightIcon size={20} />
               </LinkButton>
             </>

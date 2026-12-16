@@ -35,3 +35,22 @@ export function checklistProgress(answeredKeys: Iterable<string>) {
   const done = CHECKLIST_KEYS.filter((k) => answered.has(k)).length;
   return { done, total: CHECKLIST_KEYS.length, complete: done === CHECKLIST_KEYS.length };
 }
+
+/** Ratings that must say what was found, so a buyer reading the report knows what to ask about. */
+export function needsNote(result: ChecklistResult | null | undefined) {
+  return result === "attention" || result === "fail";
+}
+
+/** Shortest note that counts as evidence ("." or "x" doesn't). */
+export const NOTE_MIN_CHARS = 3;
+
+export function hasNote(note: string | null | undefined) {
+  return (note?.trim().length ?? 0) >= NOTE_MIN_CHARS;
+}
+
+/** Items rated Attention or Fail with no note yet, in checklist order. */
+export function missingNotes(items: Iterable<{ item_key: string; result: ChecklistResult | null; note: string | null }>): ChecklistKey[] {
+  const missing = new Set<string>();
+  for (const item of items) if (needsNote(item.result) && !hasNote(item.note)) missing.add(item.item_key);
+  return CHECKLIST_KEYS.filter((k) => missing.has(k));
+}

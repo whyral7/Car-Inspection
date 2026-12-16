@@ -5,6 +5,7 @@ import { z } from "zod";
 import { estimateMarketPrice, type PriceOutcome } from "@/lib/ai/price";
 import { estimateCostUsd, webSearchCostUsd } from "@/lib/ai/pricing";
 import { isFuel, isTransmission } from "@/lib/cars";
+import { missingNotes } from "@/lib/checklist";
 import { PRICE } from "@/lib/config";
 import { getCurrentProfile } from "@/lib/profile";
 import { ensureReportPdf } from "@/lib/report/pdf-store";
@@ -18,7 +19,7 @@ import { appBaseUrl } from "@/lib/url";
 
 export type PublishResult =
   | { ok: true; slug: string; charged: boolean; credits: number }
-  | { ok: false; error: string; code?: "no_credits" | "not_ready" };
+  | { ok: false; error: string; code?: "no_credits" | "not_ready" | "notes_missing" };
 
 export type SectionsResult = { ok: true } | { ok: false; error: string };
 
@@ -43,11 +44,14 @@ export async function publishReport(carId: string, hiddenSections: string[]): Pr
   const [carRes, findingsRes, checklistRes] = await Promise.all([
     supabase.from("cars").select("id, status").eq("id", carId).maybeSingle(),
     supabase.from("findings").select("severity, accepted").eq("car_id", carId),
-    supabase.from("checklist_items").select("result").eq("car_id", carId),
+    supabase.from("checklist_items").select("item_key, result, note").eq("car_id", carId),
   ]);
   if (carRes.error || findingsRes.error || checklistRes.error) return { ok: false, error: t.report.errors.publish };
   if (!carRes.data) return { ok: false, error: t.common.somethingWrong };
   if (carRes.data.status === "draft") return { ok: false, error: t.report.errors.notReady, code: "not_ready" };
+  // The first publish needs a note under every Attention and Fail (the checklist asks for them before
+  // finishing). Reports published before that rule can still be published again.
+  if (carRes.data.status === "inspected" && missingNotes(checklistRes.data).length > 0) return { ok: false, error: t.report.errors.notesMissing, code: "notes_missing" };
 
   const score = conditionScore({ findings: findingsRes.data, checklist: checklistRes.data });
   const admin = createAdminClient();

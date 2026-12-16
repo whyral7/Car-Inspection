@@ -462,6 +462,8 @@ export const en = {
     },
     addNote: "Add note",
     noteLabel: "Note (optional)",
+    /** The label when the rating is Attention or Fail, where a note is required. */
+    noteLabelNeeded: "Note",
     notePlaceholder: "Slow to start when cold. Battery is 5 years old.",
     howToCheck: "How to check",
     saved: "Saved",
@@ -474,7 +476,10 @@ export const en = {
     markRestConfirm: (n: number) =>
       n === 1 ? "Mark the 1 unrated item as Pass? Only do this if you've checked it." : `Mark the ${n} unrated items as Pass? Only do this if you've checked them.`,
     markRestYes: "Yes, mark as Pass",
-    evidence: "Add a note so buyers know what you found.",
+    evidence: "Attention and Fail need a note. Say what you found.",
+    noteNeeded: "Needs a note",
+    notesNeeded: (n: number) => (n === 1 ? "1 rating needs a note." : `${n} ratings need a note.`),
+    addNoteTo: (label: string) => `Add note: ${label}`,
     finish: "Finish and see the report",
     allDone: "All items checked.",
     finishHint: (n: number) => (n === 1 ? "1 item left to check." : `${n} items left to check.`),
@@ -486,6 +491,8 @@ export const en = {
     errors: {
       note: "Keep the note under 300 characters.",
       incomplete: "Rate every item first. N/A counts.",
+      notesMissing: (n: number) =>
+        n === 1 ? "1 Attention or Fail rating has no note. Add it, then finish." : `${n} Attention or Fail ratings have no note. Add them, then finish.`,
     },
     groups: {
       engine: "Engine and driving",
@@ -575,12 +582,14 @@ export const en = {
     shareOther: "Share another way",
     previewCard: "This is the card buyers see in WhatsApp.",
     downloadPdf: "Download PDF",
+    openChecklist: "Open the checklist",
     pdfHint: "The PDF can take a few seconds the first time.",
     shareMessage: (title: string, reg: string, score: string, url: string) =>
       `${title} (${reg}) inspection report. Condition ${score}/10. Photos and full details: ${url}`,
     errors: {
       publish: "Couldn't publish. Check your internet and try again.",
       notReady: "Finish the inspection first.",
+      notesMissing: "Some Attention or Fail ratings have no note. Add them in the checklist, then publish.",
       noCredits: "You have no credits left.",
       sections: "Couldn't save. Check your internet and try again.",
       copy: "Couldn't copy. Press and hold the link to copy it.",
