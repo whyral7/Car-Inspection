@@ -41,11 +41,10 @@ export async function ogFonts() {
 /** SVG artwork as data URIs for next/og (Satori draws SVG images directly). */
 export async function ogArt() {
   const svg = async (name: string) => `data:image/svg+xml;base64,${(await readFile(dir("brand", name))).toString("base64")}`;
-  const [lockup, lockupSmall, mark, seal] = await Promise.all([
+  const [lockup, lockupSmall, mark] = await Promise.all([
     svg("treadmark-lockup-horizontal-color.svg"),
     svg("treadmark-lockup-small-color.svg"),
     svg("treadmark-mark-small-color.svg"),
-    svg("treadmark-seal-olive.svg"),
   ]);
-  return { lockup, lockupSmall, mark, seal };
+  return { lockup, lockupSmall, mark };
 }
