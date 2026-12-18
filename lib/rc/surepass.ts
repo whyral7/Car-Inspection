@@ -1,4 +1,5 @@
 import { normaliseFuel, normaliseTransmission } from "@/lib/cars";
+import { impliedSpecs, matchRc } from "@/lib/catalogue";
 import type { RcDetails, RcProvider } from "./types";
 
 // Stub for Surepass "RC Full" (https://surepass.io). Field names follow their published response;
@@ -45,15 +46,20 @@ function str(v: unknown) {
 /** Maps Surepass's `data` object to our RC shape. Exported for tests. */
 export function mapSurepassData(data: Record<string, unknown>): RcDetails {
   const maker = str(data.maker_description);
+  const makerModel = str(data.maker_model);
   const owners = Number(data.owner_number);
+  // RC data puts model and variant in one field ("SWIFT DZIRE VDI"). The catalogue splits it and
+  // gives the names their usual spelling; a car it doesn't know keeps the RC's text as the model.
+  const match = matchRc(maker, makerModel);
+  const implied = impliedSpecs(match?.model ?? null, makerModel);
   return {
-    make: maker ? cleanMakerName(maker) : null,
-    // RC data puts model and variant in one field ("SWIFT VXI"); the dealer splits it if they care.
-    model: str(data.maker_model),
-    variant: null,
-    fuel: normaliseFuel(str(data.fuel_type)),
-    // RCs don't record the gearbox; sometimes the model name gives it away ("CITY VX CVT").
-    transmission: normaliseTransmission(str(data.maker_model)),
+    make: match?.make.name ?? (maker ? cleanMakerName(maker) : null),
+    model: match?.model.name ?? makerModel,
+    variant: match?.variant ?? null,
+    fuel: normaliseFuel(str(data.fuel_type)) ?? implied.fuel,
+    // RCs don't record the gearbox; sometimes the model name gives it away ("CITY VX CVT"), or the
+    // model only came with one.
+    transmission: normaliseTransmission(makerModel) ?? implied.transmission,
     year: yearFrom(data.manufacturing_date_formatted, data.manufacturing_date, data.registration_date),
     owners: Number.isInteger(owners) && owners > 0 ? owners : null,
     insurance_valid_upto: toIsoDate(data.insurance_upto),
