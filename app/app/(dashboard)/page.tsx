@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { FlashToast } from "@/components/flash-toast";
-import { CarIcon, PlusIcon } from "@/components/icons";
+import { CarIcon, GaugeIcon, PlusIcon } from "@/components/icons";
 import { InstallPrompt } from "@/components/install-prompt";
 import Link from "next/link";
 import { CreditsBadge } from "@/components/credits-badge";
-import { Card, EmptyState, LinkButton, StickyBar } from "@/components/ui";
+import { Card, EmptyState, LinkButton, ListCard, ListRow, StickyBar } from "@/components/ui";
 import { PHOTO, STORAGE_BUCKETS } from "@/lib/config";
 import { carTitle, formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n.server";
@@ -123,6 +123,10 @@ export default async function AppHome() {
       )}
 
       <InstallPrompt eligible={anyPublished} />
+
+      <ListCard>
+        <ListRow href="/app/scan" leading={<GaugeIcon size={24} className="text-text-muted" />} title={t.obd.navTitle} subtitle={t.obd.navBody} />
+      </ListCard>
 
       {cards.length === 0 ? (
         <>

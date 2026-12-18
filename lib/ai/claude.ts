@@ -1,9 +1,12 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { AI } from "@/lib/config";
+import { AI, OBD } from "@/lib/config";
 import { serverEnv } from "@/lib/env.server";
 import type { AngleKey } from "@/lib/photos/angles";
+import type { Locale } from "@/lib/i18n";
+import type { ScanResult } from "@/lib/obd/scan";
 import { buildRequest, parseAnalysis, type PhotoAnalysis } from "./analysis";
+import { buildGuidanceRequest, parseGuidance, type CarContext, type Guidance } from "./obd-guidance";
 import type { TokenUsage } from "./pricing";
 
 let client: Anthropic | null = null;
@@ -70,4 +73,38 @@ export async function analysePhoto(angleKey: AngleKey, jpegBase64: string): Prom
   }
 
   return { ok: false, model, reason: "invalid_json", detail: lastError, rawText, attempts };
+}
+
+export type GuidanceOutcome =
+  | { ok: true; model: string; guidance: Guidance; attempts: AttemptRecord[] }
+  | { ok: false; model: string; reason: "invalid_json" | "refused" | "api_error"; detail: string; attempts: AttemptRecord[] };
+
+/** Fix guidance for one OBD2 scan. Same retry rules as analysePhoto: one retry on a malformed reply. */
+export async function adviseOnScan(scan: ScanResult, symptoms: string | null, car: CarContext | null, locale: Locale): Promise<GuidanceOutcome> {
+  const model = serverEnv("ANTHROPIC_MODEL");
+  const attempts: AttemptRecord[] = [];
+  let lastError = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let response: Anthropic.Message;
+    try {
+      response = await getClient().messages.create(buildGuidanceRequest(model, scan, symptoms, car, locale), { timeout: OBD.guidanceTimeoutMs });
+    } catch (error) {
+      attempts.push({ ...noTokens, attempt, outcome: "api_error" });
+      const detail = error instanceof Anthropic.APIError ? `${error.status ?? "network"}: ${error.message}` : String(error);
+      return { ok: false, model, reason: "api_error", detail, attempts };
+    }
+    if (response.stop_reason === "refusal") {
+      attempts.push({ ...tokens(response.usage), attempt, outcome: "refused" });
+      return { ok: false, model, reason: "refused", detail: response.stop_details?.explanation ?? "Refused", attempts };
+    }
+    const rawText = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+    const parsed = parseGuidance(rawText);
+    if (parsed.ok) {
+      attempts.push({ ...tokens(response.usage), attempt, outcome: "ok" });
+      return { ok: true, model, guidance: parsed.guidance, attempts };
+    }
+    attempts.push({ ...tokens(response.usage), attempt, outcome: "invalid_json" });
+    lastError = response.stop_reason === "max_tokens" ? "Reply was cut off at max_tokens" : parsed.error;
+  }
+  return { ok: false, model, reason: "invalid_json", detail: lastError, attempts };
 }
