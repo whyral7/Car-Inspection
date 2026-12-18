@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { CheckIcon, ChevronRightIcon, GaugeIcon, PlugIcon, RefreshIcon, SparklesIcon, TrashIcon } from "@/components/icons";
-import { Badge, Button, Card, ConfirmSheet, FormError, ListCard, ListRow, PageHeader, StickyBar, TextButton, useToast } from "@/components/ui";
+import { Badge, BottomSheet, Button, Card, ConfirmSheet, Field, FormError, ListCard, ListRow, PageHeader, StickyBar, TextButton, useToast } from "@/components/ui";
 import type { Guidance } from "@/lib/ai/obd-guidance";
 import { OBD } from "@/lib/config";
 import { formatTimestamp } from "@/lib/format";
@@ -13,13 +13,18 @@ import { clearSavedScans, loadScans, restoreScans, saveScan, type SavedScan } fr
 import { activeCodeCount, clearCodes, livePidKeys, runScan, SCAN_STEPS, type ScanProgress, type ScanResult } from "@/lib/obd/scan";
 import { TransportError, type ObdTransport } from "@/lib/obd/transport";
 import { canUseBle, canUseSerial, openBle, openSerial } from "@/lib/obd/transports";
+import type { PairedDevice } from "@/lib/obd/native-transports";
 import type { Strings } from "@/lib/strings";
 import type { GuidanceResponse } from "@/app/api/obd/guidance/route";
 import { GuidanceView } from "./guidance-view";
 import { LiveView } from "./live-view";
 import { CodesList, ScanDetails, ScanSummary } from "./scan-results";
 
-type Link = "serial" | "ble" | "demo";
+/** serial and ble: the browser's Web Serial and Web Bluetooth. classic, native-ble and wifi: the Android app. */
+type Link = "serial" | "ble" | "demo" | "classic" | "native-ble" | "wifi";
+type Opener = () => Promise<ObdTransport>;
+type NativeModule = typeof import("@/lib/obd/native-transports");
+type Picker = { open: boolean; loading: boolean; enabled: boolean; devices: PairedDevice[]; error: string | null };
 type Phase = "start" | "scanning" | "results" | "live";
 
 /** Turns anything a connect or scan can throw into one sentence: what happened, then what to do. */
@@ -46,7 +51,14 @@ export function Scanner() {
   const [clearedByYou, setClearedByYou] = useState(false);
   const [history, setHistory] = useState<SavedScan[]>([]);
   // Feature detection runs after hydration; until then the start screen assumes a capable browser.
-  const [support, setSupport] = useState({ serial: true, ble: true, checked: false });
+  const [support, setSupport] = useState({ serial: true, ble: true, native: false, checked: false });
+  const nativeRef = useRef<NativeModule | null>(null);
+  const [picker, setPicker] = useState<Picker>({ open: false, loading: false, enabled: true, devices: [], error: null });
+  const [wifiOpen, setWifiOpen] = useState(false);
+  const [wifiHost, setWifiHost] = useState("192.168.0.10");
+  const [wifiPort, setWifiPort] = useState("35000");
+  // How the current scanner was opened, so "Connect scanner" on a saved result reconnects the same one.
+  const lastOpenRef = useRef<{ link: Link; open: Opener } | null>(null);
   const elmRef = useRef<Elm327 | null>(null);
   // The adapter the live view polls; set when it opens, so render never reads the ref.
   const [liveElm, setLiveElm] = useState<Elm327 | null>(null);
@@ -56,7 +68,13 @@ export function Scanner() {
     // Reading localStorage and navigator has to wait until the page is in the browser.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHistory(loadScans());
-    setSupport({ serial: canUseSerial(), ble: canUseBle(), checked: true });
+    setSupport({ serial: canUseSerial(), ble: canUseBle(), native: false, checked: true });
+    // Inside the Android app the native links take over. Loaded only when needed: the web build doesn't use them.
+    void import("@/lib/obd/native-transports").then((m) => {
+      if (!m.isNativeApp()) return;
+      nativeRef.current = m;
+      setSupport({ serial: false, ble: false, native: true, checked: true });
+    });
     return () => {
       void elmRef.current?.close();
     };
@@ -73,7 +91,7 @@ export function Scanner() {
     setConnected(false);
     setLiveElm(null);
     await elm?.close();
-  }, []);
+  }, [setLiveElm]);
 
   const scanNow = useCallback(
     async (elm: Elm327) => {
@@ -99,13 +117,23 @@ export function Scanner() {
     [dropLink, scan, t],
   );
 
-  async function connect(link: Link) {
+  function openerFor(link: Link): Opener {
+    const native = nativeRef.current;
+    if (link === "serial") return openSerial;
+    if (link === "ble") return openBle;
+    if (link === "native-ble" && native) return native.openNativeBle;
+    if (link === "wifi" && native) return () => native.openWifi(wifiHost.trim() || native.WIFI_DEFAULT.host, Number(wifiPort) || native.WIFI_DEFAULT.port);
+    return async () => new DemoTransport(new DemoCar(), { latencyMs: 35 });
+  }
+
+  async function connect(link: Link, open: Opener = openerFor(link)) {
     setError(null);
     setProgress({ step: "connect", done: 0, total: SCAN_STEPS.length });
     setPhase("scanning");
+    lastOpenRef.current = { link, open };
     let transport: ObdTransport;
     try {
-      transport = link === "serial" ? await openSerial() : link === "ble" ? await openBle() : new DemoTransport(new DemoCar(), { latencyMs: 35 });
+      transport = await open();
     } catch (e) {
       setPhase(scan ? "results" : "start");
       setError(errorMessage(t, e));
@@ -130,6 +158,26 @@ export function Scanner() {
     } catch (e) {
       await fail(e);
     }
+  }
+
+  /** App only: the paired-device list, likely scanners first, in a sheet. */
+  async function openPicker() {
+    const native = nativeRef.current;
+    if (!native) return;
+    setPicker((p) => ({ ...p, open: true, loading: true, error: null }));
+    try {
+      const { enabled, devices } = await native.listPairedDevices();
+      setPicker({ open: true, loading: false, enabled, devices, error: enabled ? null : t.obd.errors.bluetooth_off });
+    } catch (e) {
+      setPicker({ open: true, loading: false, enabled: false, devices: [], error: errorMessage(t, e) });
+    }
+  }
+
+  function pickDevice(device: PairedDevice) {
+    const native = nativeRef.current;
+    if (!native) return;
+    setPicker((p) => ({ ...p, open: false }));
+    void connect("classic", () => native.openClassic(device));
   }
 
   async function rescan() {
@@ -216,9 +264,92 @@ export function Scanner() {
   const liveKeys = useMemo(() => (scan ? livePidKeys(scan.supportedPids) : []), [scan]);
   const onLiveError = useCallback((e: unknown) => void fail(e), [fail]);
   const primaryLink: Link = support.serial ? "serial" : "ble";
-  const unsupported = support.checked && !support.serial && !support.ble;
+  const unsupported = support.checked && !support.native && !support.serial && !support.ble;
+  const connectPrimary = () => (support.native ? void openPicker() : void connect(primaryLink));
+  const reconnect = () => {
+    const last = lastOpenRef.current;
+    if (last && last.link !== "demo") void connect(last.link, last.open);
+    else if (last) void connect("demo");
+    else connectPrimary();
+  };
   const activeCodes = scan ? activeCodeCount(scan) : 0;
   const canClear = connected && scan !== null && (activeCodes > 0 || Boolean(scan.readiness?.milOn));
+
+  // Sheets for the Android app: paired scanners and Wi-Fi. Shown from the start screen and from a saved result.
+  const sheets = (
+    <>
+    <BottomSheet
+      open={picker.open}
+      onClose={() => setPicker((p) => ({ ...p, open: false }))}
+      title={t.obd.pickTitle}
+      description={picker.devices.length > 0 ? t.obd.pickBody : undefined}
+      closeLabel={t.common.close}
+      footer={
+        <div className="flex flex-col gap-2">
+          <Button variant="secondary" onClick={() => void nativeRef.current?.openBluetoothSettings()}>
+            {t.obd.openBluetooth}
+          </Button>
+          <Button variant="ghost" icon={<RefreshIcon />} loading={picker.loading} onClick={() => void openPicker()}>
+            {t.obd.refreshList}
+          </Button>
+        </div>
+      }
+    >
+      <FormError message={picker.error} />
+      {!picker.loading && picker.enabled && picker.devices.length === 0 && <p className="type-body-sm text-text-muted">{t.obd.pickNone}</p>}
+      {picker.devices.length > 0 && (
+        <ListCard className="mt-2">
+          {picker.devices.map((d) => (
+            <ListRow
+              key={d.address}
+              onClick={() => pickDevice(d)}
+              leading={<PlugIcon size={20} className="text-text-muted" />}
+              title={d.name ?? d.address}
+              subtitle={<span className="type-code-sm">{d.address}</span>}
+              trailing={d.likelyObd ? <Badge tone="brand">{t.obd.pickLikely}</Badge> : undefined}
+            />
+          ))}
+        </ListCard>
+      )}
+    </BottomSheet>
+
+    <BottomSheet
+      open={wifiOpen}
+      onClose={() => setWifiOpen(false)}
+      title={t.obd.wifiTitle}
+      closeLabel={t.common.close}
+      footer={
+        <div className="flex flex-col gap-2">
+          <Button
+            onClick={() => {
+              setWifiOpen(false);
+              void connect("wifi");
+            }}
+          >
+            {t.obd.wifiConnect}
+          </Button>
+          <Button variant="secondary" onClick={() => void nativeRef.current?.openWifiSettings()}>
+            {t.obd.openWifi}
+          </Button>
+        </div>
+      }
+    >
+      <ol className="flex flex-col gap-3">
+        {t.obd.wifiSteps.map((step, i) => (
+          <li key={step} className="flex items-start gap-3 type-body-sm">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-surface-sunken type-code-strong">{i + 1}</span>
+            <span className="min-w-0 pt-0.5">{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 type-body-sm text-text-muted">{t.obd.wifiNote}</p>
+      <div className="mt-4 grid grid-cols-[1fr_7rem] gap-3">
+        <Field label={t.obd.wifiHost} name="wifi-host" inputMode="decimal" autoComplete="off" value={wifiHost} onChange={(e) => setWifiHost(e.target.value)} />
+        <Field label={t.obd.wifiPort} name="wifi-port" inputMode="numeric" autoComplete="off" value={wifiPort} onChange={(e) => setWifiPort(e.target.value.replace(/\D/g, ""))} />
+      </div>
+    </BottomSheet>
+    </>
+  );
 
   // ---- Start ----
   if (phase === "start") {
@@ -246,7 +377,7 @@ export function Scanner() {
         )}
 
         <FormError message={error} />
-        {error && !unsupported && <p className="-mt-3 px-1 type-caption text-text-muted">{primaryLink === "serial" ? t.obd.pickerHint : t.obd.oldChrome}</p>}
+        {error && !unsupported && !support.native && <p className="-mt-3 px-1 type-caption text-text-muted">{primaryLink === "serial" ? t.obd.pickerHint : t.obd.oldChrome}</p>}
 
         {history.length > 0 && (
           <section aria-labelledby="earlier-title" className="flex flex-col gap-2">
@@ -298,6 +429,18 @@ export function Scanner() {
               <ChevronRightIcon size={16} />
             </TextButton>
           )}
+          {support.native && (
+            <>
+              <TextButton onClick={() => void connect("native-ble")}>
+                {t.obd.connectBle}
+                <ChevronRightIcon size={16} />
+              </TextButton>
+              <TextButton onClick={() => setWifiOpen(true)}>
+                {t.obd.connectWifi}
+                <ChevronRightIcon size={16} />
+              </TextButton>
+            </>
+          )}
           <TextButton tone="muted" onClick={() => void connect("demo")}>
             {t.obd.tryDemo}
             <ChevronRightIcon size={16} />
@@ -306,11 +449,13 @@ export function Scanner() {
 
         {!unsupported && (
           <StickyBar>
-            <Button icon={<PlugIcon />} onClick={() => void connect(primaryLink)}>
+            <Button icon={<PlugIcon />} loading={picker.loading} onClick={connectPrimary}>
               {t.obd.connect}
             </Button>
           </StickyBar>
         )}
+
+        {sheets}
       </div>
     );
   }
@@ -380,7 +525,7 @@ export function Scanner() {
         {t.obd.scanAgain}
       </Button>
     ) : (
-      <Button icon={<PlugIcon />} onClick={() => void connect(linkRef.current ?? primaryLink)}>
+      <Button icon={<PlugIcon />} onClick={reconnect}>
         {t.obd.connect}
       </Button>
     );
@@ -455,6 +600,7 @@ export function Scanner() {
         errorFallback={t.obd.clearFailed}
       />
 
+      {sheets}
       <StickyBar>{primary}</StickyBar>
     </div>
   );

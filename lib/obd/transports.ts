@@ -88,7 +88,7 @@ export async function openSerial(): Promise<ObdTransport> {
 
 // GATT layouts used by BLE ELM327 adapters: [service, characteristic(s)]. Characteristics are found by
 // their properties, so one that both notifies and takes writes works as well as a split pair.
-const BLE_SERVICES = [
+export const BLE_SERVICES = [
   "0000fff0-0000-1000-8000-00805f9b34fb",
   "0000ffe0-0000-1000-8000-00805f9b34fb",
   "000018f0-0000-1000-8000-00805f9b34fb",

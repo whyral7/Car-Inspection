@@ -1,8 +1,8 @@
 // A byte pipe to an ELM327 adapter. The protocol code (elm327.ts) only sees text in and text out, so the
-// same scan runs over classic Bluetooth (Web Serial), Bluetooth LE (Web Bluetooth), a native APK bridge
-// later, or the demo car in tests.
+// same scan runs over classic Bluetooth (Web Serial or the Android app), Bluetooth LE, Wi-Fi (Android app),
+// or the demo car in tests.
 
-export type TransportKind = "serial" | "ble" | "demo";
+export type TransportKind = "serial" | "ble" | "wifi" | "demo";
 
 export interface ObdTransport {
   readonly kind: TransportKind;
@@ -18,7 +18,7 @@ export interface ObdTransport {
 
 export class TransportError extends Error {
   constructor(
-    readonly reason: "unsupported" | "cancelled" | "no_service" | "open_failed" | "lost",
+    readonly reason: "unsupported" | "cancelled" | "no_service" | "open_failed" | "lost" | "permission" | "bluetooth_off" | "wifi_failed",
     message?: string,
   ) {
     super(message ?? reason);

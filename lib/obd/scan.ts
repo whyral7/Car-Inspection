@@ -36,7 +36,7 @@ export const scanResultSchema = z.object({
   version: z.literal(1),
   scannedAt: z.iso.datetime(),
   demo: z.boolean(),
-  adapter: z.object({ kind: z.enum(["serial", "ble", "demo"]), name: z.string().max(80).nullable(), version: z.string().max(80), protocol: z.string().max(8) }),
+  adapter: z.object({ kind: z.enum(["serial", "ble", "wifi", "demo"]), name: z.string().max(80).nullable(), version: z.string().max(80), protocol: z.string().max(8) }),
   vin: z.string().regex(/^[A-HJ-NPR-Z0-9]{17}$/).nullable(),
   readiness: z
     .object({
