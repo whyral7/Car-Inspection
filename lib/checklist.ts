@@ -54,3 +54,16 @@ export function missingNotes(items: Iterable<{ item_key: string; result: Checkli
   for (const item of items) if (needsNote(item.result) && !hasNote(item.note)) missing.add(item.item_key);
   return CHECKLIST_KEYS.filter((k) => missing.has(k));
 }
+
+/** Why an item usually doesn't apply to a car, by what drives it. Keys into checklist.usuallyNa in lib/strings.ts. */
+export type NotApplicableReason = "electric";
+
+/**
+ * Items that usually don't apply to this car: an electric car has no exhaust, needs no PUC and has
+ * no clutch or gearbox to shift. They are suggested as "Doesn't apply" and left out of "Mark the
+ * rest as Pass", so a report never says "No exhaust smoke: Pass" for a car without an exhaust.
+ */
+export function usuallyNotApplicable(car: { fuel: string | null }): Partial<Record<ChecklistKey, NotApplicableReason>> {
+  if (car.fuel === "electric") return { exhaust_smoke: "electric", puc_valid: "electric", clutch_gearbox: "electric" };
+  return {};
+}

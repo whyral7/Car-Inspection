@@ -19,7 +19,7 @@ export default async function ChecklistPage({ params }: PageProps<"/app/cars/[id
 
   const { supabase } = await getCurrentProfile();
   // RLS limits both queries to the dealer's own cars.
-  const { data: car, error: carError } = await supabase.from("cars").select("id, reg_number, make, model, variant, year, status").eq("id", id).maybeSingle();
+  const { data: car, error: carError } = await supabase.from("cars").select("id, reg_number, make, model, variant, year, fuel, status").eq("id", id).maybeSingle();
   if (carError) throw carError;
   if (!car) notFound();
 
@@ -28,5 +28,5 @@ export default async function ChecklistPage({ params }: PageProps<"/app/cars/[id
   const initial: Partial<Record<ChecklistKey, { result: ChecklistResult; note: string }>> = {};
   for (const r of rows) if (isChecklistKey(r.item_key)) initial[r.item_key] = { result: r.result, note: r.note ?? "" };
 
-  return <ChecklistForm carId={car.id} regNumber={car.reg_number} carTitle={carTitle(car)} finished={car.status !== "draft"} initial={initial} />;
+  return <ChecklistForm carId={car.id} regNumber={car.reg_number} carTitle={carTitle(car)} finished={car.status !== "draft"} fuel={car.fuel} initial={initial} />;
 }

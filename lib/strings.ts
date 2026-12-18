@@ -467,6 +467,7 @@ export const en = {
   },
 
   checklist: {
+    usuallyNa: { electric: "Electric car: this usually doesn't apply. Choose N/A unless it does." },
     title: "Checklist",
     subtitle: "Rate each item on the car. Choose N/A if it doesn't apply.",
     legend: "Pass: checked, no issue. Attention: needs a repair or a closer look. Fail: doesn't work, or isn't safe.",

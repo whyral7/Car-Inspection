@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloudUploadIcon, HelpIcon, PencilIcon, PlusIcon } from "@/components/icons";
 import { RememberStep } from "@/components/remember-step";
 import { Badge, Button, Card, ConfirmSheet, FormError, ProgressBar, Segmented, StepHeader, StickyBar, TextAreaField, TextButton, useToast, type BadgeTone, type SegmentOption } from "@/components/ui";
-import { CHECKLIST_GROUPS, CHECKLIST_KEYS, checklistProgress, hasNote, isMustAnswer, missingNotes, needsNote, type ChecklistKey } from "@/lib/checklist";
+import { CHECKLIST_GROUPS, CHECKLIST_KEYS, checklistProgress, hasNote, isMustAnswer, missingNotes, needsNote, usuallyNotApplicable, type ChecklistKey, type NotApplicableReason } from "@/lib/checklist";
 import { FINDING_LIMITS } from "@/lib/findings";
 import { checklistOutbox } from "@/lib/outbox";
 import type { Strings } from "@/lib/strings";
@@ -47,14 +47,17 @@ type Props = {
   regNumber: string;
   carTitle: string;
   finished: boolean;
+  /** The car's fuel, for items that don't apply to electric cars. */
+  fuel: string | null;
   initial: Partial<Record<ChecklistKey, { result: ChecklistResult; note: string }>>;
 };
 
-export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }: Props) {
+export function ChecklistForm({ carId, regNumber, carTitle, finished, fuel, initial }: Props) {
   const t = useT();
   const router = useRouter();
   const online = useOnline();
   const toast = useToast();
+  const naReasons = usuallyNotApplicable({ fuel });
   const [items, setItems] = useState<Items>(() => {
     const entries = CHECKLIST_KEYS.map((key) => {
       const saved = initial[key];
@@ -190,7 +193,7 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }:
 
   async function markRestOk() {
     setConfirmRest(false);
-    const rest = CHECKLIST_KEYS.filter((k) => !itemsRef.current[k].result && !isMustAnswer(k));
+    const rest = CHECKLIST_KEYS.filter((k) => !itemsRef.current[k].result && !isMustAnswer(k) && !naReasons[k]);
     if (rest.length === 0) return;
     for (const key of rest) {
       update(key, { result: "ok", save: "saving" });
@@ -246,8 +249,8 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }:
   // Every Attention and Fail needs a note before finishing; the bottom bar walks through them.
   const noNote = missingNotes(CHECKLIST_KEYS.map((k) => ({ item_key: k, result: items[k].result, note: items[k].note })));
   const ready = progress.complete && noNote.length === 0;
-  // What "Mark the rest OK" would answer: never the safety and legal checks.
-  const restEligible = CHECKLIST_KEYS.filter((k) => !items[k].result && !isMustAnswer(k));
+  // What "Mark the rest OK" would answer: never the safety and legal checks, nor items that don't apply to this car.
+  const restEligible = CHECKLIST_KEYS.filter((k) => !items[k].result && !isMustAnswer(k) && !naReasons[k]);
 
   const stepLabels = [t.car.stepPhotos, t.car.stepFindings, t.car.stepChecklist, t.car.stepReport];
   return (
@@ -308,6 +311,7 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, initial }:
                       <ChecklistRow
                         itemKey={key}
                         item={item}
+                        naReason={naReasons[key]}
                         onChoose={(r) => choose(key, r)}
                         onNoteChange={(note) => changeNote(key, note)}
                         onNoteBlur={() => {
@@ -420,6 +424,7 @@ function FoldedRow({ itemKey, item, onOpen, onRetry }: { itemKey: ChecklistKey; 
 function ChecklistRow({
   itemKey,
   item,
+  naReason,
   onChoose,
   onNoteChange,
   onNoteBlur,
@@ -429,6 +434,7 @@ function ChecklistRow({
 }: {
   itemKey: ChecklistKey;
   item: Item;
+  naReason?: NotApplicableReason;
   onChoose: (r: ChecklistResult) => void;
   onNoteChange: (note: string) => void;
   onNoteBlur: () => void;
@@ -445,6 +451,7 @@ function ChecklistRow({
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="[font:var(--check-name-font)]">{label}</p>
           <p className="type-caption text-check-hint">{hint}</p>
+          {naReason && !item.result && <p className="type-caption-strong text-text">{t.checklist.usuallyNa[naReason]}</p>}
         </div>
         <div className="-mt-2.5 -mr-2 flex shrink-0 items-center gap-1">
           <SaveState state={item.save} onRetry={onRetry} />
