@@ -333,6 +333,22 @@ export const MinusIcon = (p: IconProps) => (
 );
 
 /** Spinning ring for loading states (inherits the text colour). */
+export const GaugeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m12 14 4-4" />
+    <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+  </Icon>
+);
+
+export const PlugIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 22v-5" />
+    <path d="M9 8V2" />
+    <path d="M15 8V2" />
+    <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+  </Icon>
+);
+
 export function Spinner({ className = "" }: { className?: string }) {
   return <span aria-hidden="true" className={`inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent ${className}`} />;
 }

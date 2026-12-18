@@ -59,6 +59,22 @@ export const AI = {
   maxCallsPerPhotoPerDay: 10,
 } as const;
 
+export const OBD = {
+  /** Live data refresh. Each reading is one round trip to the adapter (about 50 to 150 ms over Bluetooth). */
+  livePauseMs: 250,
+  /** Scans kept on the phone, newest first, so a rescan after a repair can be compared. */
+  historySize: 5,
+  /** "What do you notice?" box for the fix guidance. */
+  symptomsChars: 500,
+  guidanceMaxTokens: 6000,
+  /** Per request; the reply is longer than a photo note. */
+  guidanceTimeoutMs: 90_000,
+  /** Working out causes from codes and readings benefits from more thought than describing a photo. */
+  guidanceEffort: "medium" as "low" | "medium" | "high" | null,
+  /** Model calls per user per day for fix guidance, so a stuck button can't run up the bill. */
+  maxGuidancePerDay: 20,
+} as const;
+
 export const REPORT = {
   /** Random characters in a public link (/r/<slug>): 32^10 is about 10^15, far too many to guess. */
   slugLength: 10,
