@@ -1,18 +1,18 @@
 # OBD2 scanner
 
-`/app/scan` connects to an ELM327 OBD2 adapter from Chrome on Android, reads the car's trouble codes,
+`/app/scan` connects to an ELM327 OBD2 adapter from Chrome on Android or the Treadmark Android app, reads the car's trouble codes,
 self-tests (readiness), freeze frame, VIN and live readings, and asks Claude for fix steps. Scans stay on
 the phone (last 5); nothing is stored on the server except the AI usage log. It is separate from the
 inspection report for now; see "Report integration" below.
 
 ## How it connects
 
-| Adapter | Browser API | Where |
+| Adapter | In Chrome | In the Android app |
 |---|---|---|
-| Classic Bluetooth ELM327 (most cheap dongles, pair with PIN 1234/0000) | Web Serial over RFCOMM | Chrome 137+ on Android, Chrome 117+ desktop |
-| Bluetooth LE ELM327 (Vgate iCar Pro BLE, OBDLink CX, "BLE 4.0" dongles) | Web Bluetooth | Chrome on Android and desktop |
-| USB cable | Web Serial | Desktop Chrome or Edge |
-| Wi-Fi ELM327 | Not reachable from a browser | Needs the APK (native) |
+| Classic Bluetooth ELM327 (most cheap dongles, pair with PIN 1234/0000) | Web Serial over RFCOMM, Chrome 137+ on Android | `ObdLink` plugin: list of paired devices, RFCOMM socket |
+| Bluetooth LE ELM327 (Vgate iCar Pro BLE, OBDLink CX, "BLE 4.0" dongles) | Web Bluetooth | `@capacitor-community/bluetooth-le` |
+| USB cable | Web Serial, desktop Chrome or Edge | Not supported |
+| Wi-Fi ELM327 (default 192.168.0.10:35000) | Not reachable from a browser | `ObdLink` plugin: TCP over the Wi-Fi network |
 
 iPhone browsers have neither API, so the screen says so there.
 
@@ -35,7 +35,49 @@ iPhone browsers have neither API, so the screen says so there.
 Code titles are reference data and stay English in Hindi too (like part names); everything else,
 including the fix guidance, is in the reader's language.
 
-## Try it on a phone
+## Android app
+
+The app is a Capacitor shell (`capacitor.config.ts`, `android/`) that opens the deployed site in a
+WebView, so every screen, login and payment is the same code as the web app and ships with each Vercel
+deploy. Only the scanner links are native:
+
+- `android/app/src/main/java/in/treadmark/app/ObdLinkPlugin.java`: paired classic Bluetooth devices
+  (likely OBD names first), RFCOMM connect (secure, insecure, then channel 1), Wi-Fi TCP bound to the
+  Wi-Fi network (the dongle's Wi-Fi has no internet, so Android would otherwise route over mobile data),
+  and shortcuts to the Bluetooth and Wi-Fi settings.
+- `lib/obd/native-transports.ts`: the JS side, plus BLE through the community plugin. The scanner picks
+  these when `Capacitor.isNativePlatform()` is true.
+- `native/www/offline.html`: shown when the site can't load (no signal), in English and Hindi.
+
+Permissions: Bluetooth connect and scan (Android 12+, `neverForLocation`), location only on Android 11
+and older (needed there for BLE scans), network state.
+
+The app id `in.treadmark.app` can't change once the app is on the Play Store.
+
+### Build the APK
+
+GitHub Actions (`.github/workflows/android.yml`) builds a debug APK on every push that touches the app
+and attaches it to the run as an artifact: open the run, download `treadmark-debug-N`, unzip, and open the
+APK on the phone (allow "Install unknown apps" for the browser or Files). Set the `APP_URL` repository
+variable to the site the app should open; without it, it opens `https://treadmark.vercel.app`.
+
+For a signed release APK and Play Store bundle, add the secrets `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Make the keystore once and
+keep it safe; Play needs the same key for every update:
+
+```bash
+keytool -genkeypair -v -keystore treadmark-release.jks -alias treadmark -keyalg RSA -keysize 2048 -validity 10000
+```
+
+```bash
+base64 -w0 treadmark-release.jks
+```
+
+Locally (Node 24, JDK 21, Android SDK): `CAP_SERVER_URL=https://your-site npm run android:apk`. The APK is
+in `android/app/build/outputs/apk/debug/`. `CAP_SERVER_URL=http://<laptop-ip>:3000` points the app at a
+dev server (cleartext is allowed only for http URLs); `CAP_DEBUG=1` turns on `chrome://inspect`.
+
+## Try it in Chrome
 
 1. `npm run dev:lan`, open `http://<laptop-ip>:3000/app/scan` in Chrome on the Android phone (Web Serial
    and Web Bluetooth need HTTPS or localhost, so use a tunnel such as the one in `DEV_LAN_ORIGIN`, or the

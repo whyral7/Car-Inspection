@@ -1,0 +1,85 @@
+name: Android app
+
+# Builds the Android app (Capacitor shell + native OBD2 links). Every run uploads a debug APK you can
+# install on a phone. A signed release APK and Play Store bundle are built too when the signing secrets
+# are set (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64   the .jks keystore, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# The site the app opens comes from the APP_URL repository variable (e.g. https://treadmark.in),
+# or the app_url input when run by hand.
+
+on:
+  push:
+    branches: [master, "claude/**"]
+    paths:
+      - "android/**"
+      - "native/**"
+      - "capacitor.config.ts"
+      - "lib/obd/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Site the app opens (defaults to the APP_URL variable)"
+        required: false
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CAP_SERVER_URL: ${{ inputs.app_url || vars.APP_URL || 'https://treadmark.vercel.app' }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      # The Capacitor CLI needs Node 24.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Version name from package.json
+        run: echo "ANDROID_VERSION_NAME=$(node -p 'require("./package.json").version')" >> "$GITHUB_ENV"
+      - name: Sync web config and plugins into the Android project
+        run: npx cap sync android
+      - name: Debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: treadmark-debug-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Release APK and bundle (signed)
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          rm -f "$ANDROID_KEYSTORE_PATH"
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('android/app/build/outputs/bundle/release/*.aab') != '' }}
+        with:
+          name: treadmark-release-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
