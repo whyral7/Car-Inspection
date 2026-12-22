@@ -22,10 +22,10 @@ import {
 } from "@/components/ui";
 import { ContactButtons, ReportView } from "@/components/report/report-view";
 import { ShareButton } from "@/components/report/share-button";
-import { PRICE } from "@/lib/config";
+import { PRICE, SPECS } from "@/lib/config";
 import { reportPdfPath, reportPath, whatsappShareUrl } from "@/lib/report/share";
 import { REPORT_SECTIONS, applyHidden, maskReg, type ReportSection, type ReportView as View } from "@/lib/report/view";
-import { estimatePrice, publishReport, saveHiddenSections } from "./actions";
+import { estimatePrice, lookUpSpecs, publishReport, saveHiddenSections } from "./actions";
 
 type Props = {
   carId: string;
@@ -38,12 +38,29 @@ type Props = {
   published: { slug: string; url: string } | null;
   /** Price searches still allowed for this car today. */
   searchesLeft: number;
+  /** Spec lookups still allowed for this car today. */
+  specsLeft: number;
 };
 
 /** Seconds after which the price search shows its next step, so a minute-long wait shows progress. */
 const PRICE_STAGES = [0, 10, 25] as const;
+/** The same for the specs lookup, which reads a few pages and takes about a minute. */
+const SPECS_STAGES = [0, 15, 40] as const;
 
-export function ReportManager({ carId, ready, unreviewed, credits, view, initialHidden, published, searchesLeft }: Props) {
+const stageOf = (stages: readonly number[], seconds: number | null) => (seconds === null ? 0 : stages.filter((s) => seconds >= s).length - 1);
+
+/** Seconds since a long task started (set 0 to start, null to stop), for its progress line. */
+function useSeconds() {
+  const [seconds, setSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    if (seconds === null) return;
+    const id = setTimeout(() => setSeconds((s) => (s === null ? null : s + 1)), 1000);
+    return () => clearTimeout(id);
+  }, [seconds]);
+  return [seconds, setSeconds] as const;
+}
+
+export function ReportManager({ carId, ready, unreviewed, credits, view, initialHidden, published, searchesLeft, specsLeft }: Props) {
   const t = useT();
   const router = useRouter();
   const [hidden, setHidden] = useState<ReportSection[]>(initialHidden);
@@ -57,16 +74,13 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
   const toast = useToast();
   const [priceError, setPriceError] = useState<string | null>(null);
   // Seconds since the price search started, or null when not searching.
-  const [searching, setSearching] = useState<number | null>(null);
+  const [searching, setSearching] = useSeconds();
+  const [specsError, setSpecsError] = useState<string | null>(null);
+  // Seconds since the specs lookup started, or null when not looking up.
+  const [lookingUp, setLookingUp] = useSeconds();
   // Saves run one after another, always sending the latest choice.
   const latest = useRef(hidden);
   const chain = useRef(Promise.resolve());
-
-  useEffect(() => {
-    if (searching === null) return;
-    const id = setTimeout(() => setSearching((s) => (s === null ? null : s + 1)), 1000);
-    return () => clearTimeout(id);
-  }, [searching]);
 
   function toggle(section: ReportSection) {
     const next = hidden.includes(section) ? hidden.filter((s) => s !== section) : [...hidden, section];
@@ -120,6 +134,22 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
     }
   }
 
+  async function onLookUpSpecs() {
+    setSpecsError(null);
+    setLookingUp(0);
+    try {
+      const res = await lookUpSpecs(carId, view.specs !== null);
+      if (res.ok) {
+        if (res.shared) toast.show({ tone: "success", message: t.report.specs.shared });
+        router.refresh();
+      } else setSpecsError(res.error);
+    } catch {
+      setSpecsError(navigator.onLine ? t.report.specs.errors.failed : t.common.offline);
+    } finally {
+      setLookingUp(null);
+    }
+  }
+
   async function onCopy() {
     if (!published) return;
     try {
@@ -132,7 +162,9 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
 
   const preview = applyHidden(view, hidden);
   const shareText = published ? t.report.shareMessage(view.car.title || maskReg(view.car.regNumber), maskReg(view.car.regNumber), view.scoreText, published.url) : "";
-  const stage = searching === null ? 0 : PRICE_STAGES.filter((s) => searching >= s).length - 1;
+  const stage = stageOf(PRICE_STAGES, searching);
+  const specsStage = stageOf(SPECS_STAGES, lookingUp);
+  const specsFacts = view.specs ? view.specs.groups.reduce((n, g) => n + g.rows.length, 0) + view.specs.features.reduce((n, f) => n + f.items.length, 0) : 0;
   const canPublish = ready && !published;
 
   const stepLabels = [t.car.stepPhotos, t.car.stepFindings, t.car.stepChecklist, t.car.stepReport];
@@ -238,7 +270,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
           }
         />
         <ul className="-my-2 divide-y divide-border">
-          {REPORT_SECTIONS.filter((section) => section !== "price" || view.price).map((section) => {
+          {REPORT_SECTIONS.filter((section) => (section !== "price" || view.price) && (section !== "specs" || view.specs)).map((section) => {
             const shown = !hidden.includes(section);
             return (
               <li key={section}>
@@ -288,6 +320,43 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
           </p>
         )}
         <FormError message={priceError} />
+      </Card>
+
+      <Card as="section" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="type-heading-2">{t.report.specs.title}</h2>
+          {view.specs ? (
+            <>
+              <p className="type-body-sm">{t.report.specs.summary(view.specs.carText, specsFacts, view.specs.sources.length)}</p>
+              <p className="type-caption text-text-muted">
+                {view.specs.researchedOn} · {hidden.includes("specs") ? t.report.specs.hiddenOnReport : t.report.specs.shownOnReport}
+              </p>
+            </>
+          ) : (
+            <p className="type-body-sm text-text-muted">{t.report.specs.intro}</p>
+          )}
+        </div>
+        {lookingUp !== null ? (
+          <div role="status" className="flex animate-rise-in flex-col gap-2 rounded-md bg-accent-tint p-4">
+            <p className="flex items-center gap-2 type-label text-accent-hover">
+              <Spinner />
+              {t.report.specs.stages[specsStage]}
+            </p>
+            <ProgressBar value={Math.min(85, lookingUp)} max={90} label={t.report.specs.stages[specsStage]} size="sm" className="!bg-surface" />
+            <p className="type-caption text-accent-hover tabular">{t.report.specs.elapsed(lookingUp)}</p>
+          </div>
+        ) : (
+          // Secondary: publishing (or the price search) is the screen's one primary action.
+          <Button variant="secondary" onClick={onLookUpSpecs} disabled={specsLeft < 1 && view.specs !== null} icon={view.specs ? <RefreshIcon size={18} /> : <SearchIcon size={18} />}>
+            {view.specs ? t.report.specs.refresh : t.report.specs.run}
+          </Button>
+        )}
+        {lookingUp === null && (
+          <p className="text-center type-caption text-text-muted">
+            {specsLeft < 1 ? t.report.specs.errors.limit(SPECS.maxPerCarPerDay) : t.report.specs.left(specsLeft, SPECS.maxPerCarPerDay)}
+          </p>
+        )}
+        <FormError message={specsError} />
       </Card>
 
       {/*
