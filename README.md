@@ -58,7 +58,9 @@ lib/
   cars.ts, format.ts    fuel/transmission keys, date and title formatting
   images/compress.ts    in-browser image compression
   photos/               the 20 angles, progress maths, upload with retry (+ tests)
-  ai/                   prompt, JSON schema + zod parsing (analysis.ts), Claude call (claude.ts), prices
+  ai/                   prompt, JSON schema + zod parsing (analysis.ts), Claude call (claude.ts), prices,
+                        web research for price estimates (price.ts) and brochure specs (specs.ts)
+  specs/                brochure specs schema, cache key and source checks (+ tests)
   score.ts              condition score (+ tests)
   checklist.ts, findings.ts  checklist items and finding vocabulary
   concurrency.ts        run N tasks at a time (+ tests)
@@ -160,6 +162,17 @@ select car_id, count(*) filter (where attempt = 1) as estimates, sum(web_search_
 from ai_usage where purpose = 'price_estimate' group by car_id;
 ```
 
+### Brochure specs
+On the report screen, **Look up specs** adds the maker's published specs and features for the car's variant: engine, power, torque, gearbox, fuel economy (or battery and range), size, boot, tank, kerb weight, seats, tyres, airbags, crash test, and feature lists (safety, comfort, infotainment, exterior). There is no open, licensed spec database for Indian variants, so these are looked up when asked: Claude (`ANTHROPIC_MODEL`) searches the web (`web_search_20260318`, up to 4 searches, results from India) and reads the spec pages (`web_fetch_20260318`, up to 4 pages), preferring the maker's own site and brochure, then established Indian car sites and NCAP results. It answers through a strict `submit_car_specs` tool; `lib/specs/schema.ts` drops measurements outside sane ranges, tidies feature lists and keeps only source links that the search or fetch actually returned. A result with no verified source or fewer than 8 facts counts as not found.
+
+Specs are stored once per variant in `car_specs`, keyed by make, model, variant, year, fuel and gearbox (catalogue names, so "Maruti Swift VXi" and "MARUTI SUZUKI SWIFT VXI" share a row). The next car of the same variant gets them at once, with no lookup. Signed-in users can read the table; only the service role writes it. "Brochure specs" is a report section like Price estimate: shown once specs exist, and the owner can switch it off. The report says the figures are the maker's, not checked on this car, and links the pages they came from.
+
+**Cost and limits.** A lookup takes about a minute (capped at 165 seconds, under the report page's 180-second limit). Expected cost is roughly US$0.30-0.50 on `claude-opus-5-5`, mostly the input tokens of the pages read, plus $0.01 per search; it is paid once per variant. Free for users, capped at 3 lookups per car per day (`SPECS` in `lib/config.ts`). Each call is logged in `ai_usage` with `purpose = 'specs_lookup'`:
+```sql
+select model, count(*) filter (where attempt = 1) as lookups, round(sum(cost_usd), 3) as usd
+from ai_usage where purpose = 'specs_lookup' group by model;
+```
+
 ### Checking the WhatsApp link preview
 WhatsApp only previews public **HTTPS** links, so `localhost` and LAN IPs won't work.
 1. Get a public URL: deploy to Vercel (preview deployments are fine), or run `npm run build && npm start` and expose it with a tunnel such as `npx cloudflared tunnel --url http://localhost:3000`. Set `NEXT_PUBLIC_APP_URL` to that URL and restart (or leave it empty so links follow the address you open).
@@ -187,7 +200,7 @@ Pick one:
 - **Dashboard:** open **SQL Editor** and run each file in `supabase/migrations/` in name order.
 - **CLI:** `npx supabase login`, `npx supabase link --project-ref <your-ref>`, then `npx supabase db push`.
 
-This creates all tables with Row Level Security, a trigger that gives each new user 3 free credits, and two storage buckets: `logos` (public) and `inspection-photos` (private). If you set the database up before Phase 3, run `20261019000200_photo_paths.sql` too: photo uploads fail without it. For Phase 4 run `20261019000300_ai_analysis.sql`: it adds the `ai_usage` table, the `save_photo_analysis` function and a version stamp on photos. For Phase 5 run `20261019000400_reports.sql`: it adds the `reports` bucket, the `publish_report` function and checks on report slugs and hidden sections. For Phase 6 run `20261019000500_payments.sql`: it adds `apply_razorpay_payment` and a few columns on `payments`. Then run `20261019000600_profiles.sql`: it renames `dealers` to `profiles`, adds `user_type` (existing users who finished signup become `dealer`) and updates the functions that used the old table. Deploy the app code together with this migration: the old code reads `dealers` and the new code reads `profiles`. Then, for the price estimate, run `20261020000700_price_estimates.sql`. Finally run `20261216000800_report_codes.sql` before deploying the code that comes with it: it adds report IDs (`TM-2611-04821`, numbered per month in India time), gives every report already published one in publish order, and updates `publish_report` to assign them. The app reads `reports.code`, so the report pages fail until this migration is in.
+This creates all tables with Row Level Security, a trigger that gives each new user 3 free credits, and two storage buckets: `logos` (public) and `inspection-photos` (private). If you set the database up before Phase 3, run `20261019000200_photo_paths.sql` too: photo uploads fail without it. For Phase 4 run `20261019000300_ai_analysis.sql`: it adds the `ai_usage` table, the `save_photo_analysis` function and a version stamp on photos. For Phase 5 run `20261019000400_reports.sql`: it adds the `reports` bucket, the `publish_report` function and checks on report slugs and hidden sections. For Phase 6 run `20261019000500_payments.sql`: it adds `apply_razorpay_payment` and a few columns on `payments`. Then run `20261019000600_profiles.sql`: it renames `dealers` to `profiles`, adds `user_type` (existing users who finished signup become `dealer`) and updates the functions that used the old table. Deploy the app code together with this migration: the old code reads `dealers` and the new code reads `profiles`. Then, for the price estimate, run `20261020000700_price_estimates.sql`. Finally run `20261216000800_report_codes.sql` before deploying the code that comes with it: it adds report IDs (`TM-2611-04821`, numbered per month in India time), gives every report already published one in publish order, and updates `publish_report` to assign them. The app reads `reports.code`, so the report pages fail until this migration is in. For brochure specs run `20261219000900_car_specs.sql`: it adds the shared `car_specs` table, the `specs` report section and the `specs_lookup` usage purpose. The report pages read `car_specs`, so run it before deploying that code.
 
 ### 4. Turn on phone login
 In Supabase go to **Authentication → Sign In / Providers → Phone** and enable it.
