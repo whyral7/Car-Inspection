@@ -116,6 +116,24 @@ export const BUSINESS = {
 export const SAMPLE_REPORT_PATH = "/sample-report";
 
 /** Market price estimate on the report (Claude + live web search over current listings). */
+export const SPECS = {
+  /** Web searches per lookup (US$0.01 each); fetches read the spec pages found and cost only tokens. */
+  maxSearches: 4,
+  maxFetches: 4,
+  /** Lookups a car can run per day. Specs already stored for the variant cost nothing and don't count. */
+  maxPerCarPerDay: 3,
+  /** Brochure facts need careful reading more than long reasoning. */
+  effort: "medium" as "low" | "medium" | "high",
+  maxTokens: 16_000,
+  maxContinuations: 4,
+  requestTimeoutMs: 150_000,
+  /** The whole lookup, all requests together: under the report page's 180 s server limit. */
+  totalTimeoutMs: 165_000,
+  /** Fewer facts than this and the lookup counts as not found. */
+  minFacts: 8,
+  maxSources: 5,
+} as const;
+
 export const PRICE = {
   /** Web searches Claude may run per estimate. Each costs US$0.01 on top of tokens. */
   maxSearches: 5,

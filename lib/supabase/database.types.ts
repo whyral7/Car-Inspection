@@ -123,6 +123,21 @@ export type PriceEstimateRow = {
   searched_at: string;
 };
 
+export type CarSpecsRow = {
+  spec_key: string;
+  make: string;
+  model: string;
+  variant: string | null;
+  year: number;
+  fuel: string | null;
+  transmission: string | null;
+  matched_variant: string | null;
+  specs: Json;
+  sources: Json;
+  model_id: string;
+  researched_at: string;
+};
+
 export type AiUsageRow = {
   id: number;
   dealer_id: string;
@@ -137,7 +152,7 @@ export type AiUsageRow = {
   cache_creation_input_tokens: number;
   cache_read_input_tokens: number;
   cost_usd: number | null;
-  purpose: "photo_analysis" | "price_estimate";
+  purpose: "photo_analysis" | "price_estimate" | "specs_lookup";
   web_search_requests: number;
   created_at: string;
 };
@@ -157,6 +172,8 @@ export type Database = {
       ai_usage: Table<AiUsageRow, "dealer_id" | "model" | "attempt" | "outcome">;
       // Dealers read their own; only the service role writes.
       price_estimates: Table<PriceEstimateRow, "car_id" | "market_low_inr" | "market_high_inr" | "model">;
+      // Shared per variant: signed-in users read, only the service role writes.
+      car_specs: Table<CarSpecsRow, "spec_key" | "make" | "model" | "year" | "specs" | "model_id">;
     };
     Views: { [_ in never]: never };
     Functions: {
