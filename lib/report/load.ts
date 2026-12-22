@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { CarRow, Database, ReportRow } from "@/lib/supabase/database.types";
 import { buildReportView, forPublic, parseHiddenSections, type ReportInput, type ReportView } from "./view";
 import { comparablesSchema, type Comparable } from "@/lib/price/estimate";
+import { carSpecsSchema, specKey, specsSourceSchema } from "@/lib/specs/schema";
 import { isValidSlug } from "./slug";
 
 type Client = SupabaseClient<Database>;
@@ -38,17 +39,20 @@ export async function loadReport(client: Client, carId: string, { signUrls = tru
   if (!car) return null;
 
   const bucket = client.storage.from(STORAGE_BUCKETS.inspectionPhotos);
-  const [profileRes, photosRes, findingsRes, checklistRes, reportRes, priceRes, mainList, smallList] = await Promise.all([
+  // Specs are stored per variant; a car shows the ones matching its current details.
+  const key = car.make && car.model && car.year ? specKey({ make: car.make, model: car.model, variant: car.variant, year: car.year, fuel: car.fuel, transmission: car.transmission }) : null;
+  const [profileRes, photosRes, findingsRes, checklistRes, reportRes, priceRes, specsRes, mainList, smallList] = await Promise.all([
     client.from("profiles").select("user_type, business_name, owner_name, phone, city, address, logo_path").eq("id", car.dealer_id).single(),
     client.from("inspection_photos").select("id, angle_key, storage_path, updated_at").eq("car_id", carId),
     client.from("findings").select("type, location, severity, note, accepted, photo_id").eq("car_id", carId).order("created_at"),
     client.from("checklist_items").select("item_key, result, note").eq("car_id", carId),
     client.from("reports").select("*").eq("car_id", carId).maybeSingle(),
     client.from("price_estimates").select("market_low_inr, market_high_inr, summary, comparables, searched_at").eq("car_id", carId).maybeSingle(),
+    key ? client.from("car_specs").select("model, variant, matched_variant, year, specs, sources, researched_at").eq("spec_key", key).maybeSingle() : Promise.resolve({ data: null, error: null }),
     bucket.list(`cars/${carId}`, { limit: 100 }),
     bucket.list(`cars/${carId}/small`, { limit: 100 }),
   ]);
-  for (const res of [profileRes, photosRes, findingsRes, checklistRes, reportRes, priceRes]) if (res.error) throw res.error;
+  for (const res of [profileRes, photosRes, findingsRes, checklistRes, reportRes, priceRes, specsRes]) if (res.error) throw res.error;
   const profile = profileRes.data!;
   // Logos are for dealers only. A logo left over from before switching type is never shown.
   const logoPath = profile.user_type === "dealer" || profile.user_type === null ? profile.logo_path : null;
@@ -89,6 +93,7 @@ export async function loadReport(client: Client, carId: string, { signUrls = tru
     findings: findingsRes.data!,
     checklist: checklistRes.data!,
     price: priceRes.data ? { ...priceRes.data, comparables: parseComparables(priceRes.data.comparables) } : null,
+    specs: parseSpecs(specsRes.data),
   };
 
   return {
@@ -127,4 +132,13 @@ export function contentVersion(value: unknown) {
 function parseComparables(value: unknown): Comparable[] {
   const parsed = comparablesSchema.safeParse(value);
   return parsed.success ? parsed.data : [];
+}
+
+/** Stored specs, re-checked on the way out (the sources are shown as links on a public page). */
+function parseSpecs(row: { model: string; variant: string | null; matched_variant: string | null; year: number; specs: unknown; sources: unknown; researched_at: string } | null) {
+  if (!row) return null;
+  const specs = carSpecsSchema.safeParse(row.specs);
+  const sources = specsSourceSchema.array().safeParse(row.sources);
+  if (!specs.success) return null;
+  return { ...row, specs: specs.data, sources: sources.success ? sources.data : [] };
 }

@@ -8,10 +8,10 @@ import { en as t } from "@/lib/strings";
 import { FONT_FILES, PDF_ART } from "./brand-assets";
 import { qrPath } from "./qr";
 import { C, RESULT_COLORS, SEVERITY_COLORS, VERDICT_COLORS, type Verdict } from "./colors";
-import { dealerPlace, redFlags, type DetailRow, type ReportCheckItem, type ReportView } from "./view";
+import { dealerPlace, redFlags, type DetailRow, type ReportCheckItem, type ReportSpecs, type ReportView } from "./view";
 
 // The same layout as the public page, on A4 Paper: header, car and score, photos, damage notes, checklist,
-// documents, disclaimer, then a QR code to the live report. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
+// documents, brochure specs, disclaimer, then a QR code to the live report. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
 Font.register({
   family: "Martel Sans",
   fonts: [
@@ -123,6 +123,43 @@ function SectionTitle({ title, aside }: { title: string; aside?: string }) {
     <View style={s.sectionTitle} minPresenceAhead={60}>
       <Text>{title}</Text>
       {aside ? <Text style={[s.small, s.muted, { fontWeight: 400 }]}>{aside}</Text> : null}
+    </View>
+  );
+}
+
+function SpecsSection({ specs }: { specs: ReportSpecs }) {
+  const heading = (
+    <>
+      <SectionTitle title={t.publicReport.specs.title} />
+      <Text style={[s.small, s.muted]}>{t.publicReport.specs.intro(specs.carText)}</Text>
+    </>
+  );
+  return (
+    <View style={s.section}>
+      {/* The heading and its caveat never sit alone at the foot of a page: they travel with the first group. */}
+      {specs.groups.length === 0 ? <View wrap={false}>{heading}</View> : null}
+      {specs.groups.map((g, i) => (
+        <View key={g.key} wrap={false}>
+          {i === 0 ? heading : null}
+          <Text style={s.groupTitle}>{g.title}</Text>
+          <Details rows={g.rows} />
+        </View>
+      ))}
+      {/* Features as one running list per group, so a long list takes a few lines, not a page. */}
+      {specs.features.map((f) => (
+        <View key={f.key} wrap={false}>
+          <Text style={s.groupTitle}>{f.title}</Text>
+          <Text style={[s.small, { marginTop: 2 }]}>{f.items.join("  ·  ")}</Text>
+        </View>
+      ))}
+      <View wrap={false}>
+        <Text style={[s.small, s.muted, { marginTop: 6 }]}>{t.publicReport.specs.sourcedFrom(specs.sources.length, specs.researchedOn)}</Text>
+        {specs.sources.map((src) => (
+          <Link key={src.url} src={src.url} style={[s.small, { color: C.olive, marginTop: 2 }]}>
+            {`${src.title} (${src.host})`}
+          </Link>
+        ))}
+      </View>
     </View>
   );
 }
@@ -328,6 +365,9 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
             ))}
           </View>
         ) : null}
+
+        {/* The maker's published figures: last, as background to what was inspected. */}
+        {view.specs ? <SpecsSection specs={view.specs} /> : null}
 
         <Text style={s.disclaimer} wrap={false}>
           {t.disclaimer}

@@ -5,13 +5,14 @@ import { isFuel, isTransmission } from "@/lib/cars";
 import { CHECKLIST_GROUPS, type ChecklistGroupKey, type ChecklistKey } from "@/lib/checklist";
 import { formatDate, formatDateTime, formatInrShort, formatTimestamp, carTitle, isPastDate } from "@/lib/format";
 import { adjustedRange, type Comparable } from "@/lib/price/estimate";
+import { FEATURE_GROUPS, type CarSpecs, type FeatureGroup, type SpecsSource } from "@/lib/specs/schema";
 import { ANGLES, isAngleKey, type AngleKey } from "@/lib/photos/angles";
 import { conditionScore, formatScore, scoreBand, type ScoreBand } from "@/lib/score";
 import { en, type Strings } from "@/lib/strings";
 import type { CarRow, ChecklistResult, FindingRow, FindingType, Severity, UserType } from "@/lib/supabase/database.types";
 import { displayName } from "@/lib/user-type";
 
-export const REPORT_SECTIONS = ["photos", "findings", "checklist", "documents", "price"] as const;
+export const REPORT_SECTIONS = ["photos", "findings", "checklist", "documents", "price", "specs"] as const;
 export type ReportSection = (typeof REPORT_SECTIONS)[number];
 
 /** Hidden sections sent by the dealer: known names only, no repeats, always in section order. */
@@ -49,6 +50,17 @@ export type ReportInput = {
   checklist: readonly { item_key: string; result: ChecklistResult; note: string | null }[];
   /** The latest market estimate (Claude + web search), or null if none was run. */
   price: { market_low_inr: number; market_high_inr: number; summary: string | null; comparables: readonly Comparable[]; searched_at: string } | null;
+  /** Published specs stored for this car's make, model, variant and year, or null if not looked up. */
+  specs?: { model: string; variant: string | null; matched_variant: string | null; year: number; specs: CarSpecs; sources: readonly SpecsSource[]; researched_at: string } | null;
+};
+
+export type ReportSpecs = {
+  /** "Swift VXI AMT (2019)": what the figures describe. */
+  carText: string;
+  groups: { key: "engine" | "size" | "safety"; title: string; rows: DetailRow[] }[];
+  features: { key: FeatureGroup; title: string; items: string[] }[];
+  sources: { title: string; url: string; host: string }[];
+  researchedOn: string;
 };
 
 export type ReportPrice = {
@@ -122,6 +134,7 @@ export type ReportView = {
   checklist: { groups: ReportCheckGroup[]; counts: Record<ChecklistResult, number> } | null;
   documents: { rows: DetailRow[]; items: ReportCheckItem[] } | null;
   price: ReportPrice | null;
+  specs: ReportSpecs | null;
 };
 
 const SEVERITY_RANK: Record<Severity, number> = { major: 0, moderate: 1, minor: 2 };
@@ -208,6 +221,7 @@ export function buildReportView(input: ReportInput, hidden: readonly ReportSecti
 
   const score = conditionScore({ findings: input.findings, checklist: input.checklist });
   const price = input.price ? buildPrice(t, input.price, score, car.status !== "draft") : null;
+  const specs = input.specs ? buildSpecs(t, input.specs) : null;
 
   const full: ReportView = {
     slug: input.slug,
@@ -233,6 +247,7 @@ export function buildReportView(input: ReportInput, hidden: readonly ReportSecti
     checklist: { groups, counts },
     documents: { rows: documentRows, items: groupItems(documentKeys) },
     price,
+    specs,
   };
   return applyHidden(full, hidden);
 }
@@ -248,6 +263,7 @@ export function applyHidden(view: ReportView, hidden: readonly ReportSection[]):
     checklist: isHidden("checklist") ? null : view.checklist,
     documents: isHidden("documents") ? null : view.documents,
     price: isHidden("price") ? null : view.price,
+    specs: isHidden("specs") ? null : view.specs,
   };
 }
 
@@ -356,5 +372,68 @@ function buildPrice(t: Strings, p: NonNullable<ReportInput["price"]>, score: num
       detail: [c.year?.toString(), c.km !== null ? t.car.km(c.km) : null].filter(Boolean).join(" · ") || null,
     })),
     searchedOn: formatDateTime(p.searched_at),
+  };
+}
+
+const num = (n: number) => n.toLocaleString("en-IN");
+
+/** The stored specs as rows and lists; anything the sources didn't state is left out. */
+function buildSpecs(t: Strings, input: NonNullable<ReportInput["specs"]>): ReportSpecs | null {
+  const r = t.publicReport.specs.rows;
+  const { specs } = input;
+  const e = specs.engine;
+  const d = specs.dimensions;
+  const row = (label: string, value: string | number | null, unit = ""): DetailRow | null =>
+    value === null || value === "" ? null : { label, value: typeof value === "number" ? `${num(value)}${unit}` : value };
+  const rows = (list: (DetailRow | null)[]) => list.filter((x): x is DetailRow => x !== null);
+
+  const engineText = e.displacement_cc || e.cylinders ? t.publicReport.specs.engineText(e.displacement_cc ? num(e.displacement_cc) : null, e.cylinders) : null;
+  const groups: ReportSpecs["groups"] = [
+    {
+      key: "engine" as const,
+      title: t.publicReport.specs.groups.engine,
+      rows: rows([
+        row(r.engine, engineText),
+        row(r.power, e.power_text),
+        row(r.torque, e.torque_text),
+        row(r.gearbox, specs.transmission_text),
+        row(r.drivetrain, specs.drivetrain),
+        row(r.mileage, specs.mileage_text),
+        row(r.battery, specs.battery_kwh, " kWh"),
+        row(r.range, specs.range_text),
+      ]),
+    },
+    {
+      key: "size" as const,
+      title: t.publicReport.specs.groups.size,
+      rows: rows([
+        row(r.length, d.length_mm, " mm"),
+        row(r.width, d.width_mm, " mm"),
+        row(r.height, d.height_mm, " mm"),
+        row(r.wheelbase, d.wheelbase_mm, " mm"),
+        row(r.groundClearance, d.ground_clearance_mm, " mm"),
+        row(r.boot, d.boot_litres, " L"),
+        row(r.fuelTank, d.fuel_tank_litres, " L"),
+        row(r.kerbWeight, d.kerb_weight_kg, " kg"),
+        row(r.seats, specs.seats),
+        row(r.tyres, specs.tyre_size),
+      ]),
+    },
+    {
+      key: "safety" as const,
+      title: t.publicReport.specs.groups.safety,
+      rows: rows([row(r.airbags, specs.airbags), row(r.crashTest, specs.safety_rating)]),
+    },
+  ].filter((g) => g.rows.length > 0);
+  const features = FEATURE_GROUPS.map((key) => ({ key, title: t.publicReport.specs.features[key], items: specs.features[key] })).filter((f) => f.items.length > 0);
+  if (groups.length === 0 && features.length === 0) return null;
+
+  const variant = input.matched_variant ?? input.variant;
+  return {
+    carText: `${[input.model, variant].filter(Boolean).join(" ")} (${input.year})`,
+    groups,
+    features,
+    sources: input.sources.map((s) => ({ title: s.title, url: s.url, host: hostOf(s.url) })),
+    researchedOn: formatDateTime(input.researched_at),
   };
 }
