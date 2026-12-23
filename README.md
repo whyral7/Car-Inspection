@@ -54,6 +54,7 @@ lib/
   supabase/             browser, server, proxy and service-role clients + DB types
   validation/           zod schemas (+ tests), incl. Indian number plate rules
   rc/                   RC lookup: one interface, mock + Surepass providers
+  catalogue/            India car catalogue (makes, models, years, fuels, trims) + lookups (+ tests)
   cars.ts, format.ts    fuel/transmission keys, date and title formatting
   images/compress.ts    in-browser image compression
   photos/               the 20 angles, progress maths, upload with retry (+ tests)
@@ -105,6 +106,14 @@ The other keys are for later phases and can stay empty for now.
 | empty / `other` | Lookups off; the dealer types the details in. |
 
 Any lookup failure (timeout, provider error) falls back to the manual form. To add a provider, implement `RcProvider` in `lib/rc/<name>.ts` and add a case in `getRcProvider`.
+
+### Car catalogue
+Make, model and variant are picked from `lib/catalogue/india.ts`: 33 makes and about 320 models sold new in India since the 1980s, each with its years on sale, fuels, gearboxes and trim names. It is hand-curated because open datasets (built from European, US and other registers) miss most Indian nameplates and every Indian trim name. Years are approximate and only drive a hint ("Check the year on the RC"), never an error. Anything not listed can be typed in the picker. The catalogue also:
+- fills fuel and gearbox when a model or variant leaves one choice (Nexon EV: Electric, Automatic; "VXI AMT": Automatic);
+- splits the RC's "SWIFT DZIRE VDI" into model Dzire and variant VDI, with the usual spelling;
+- marks exhaust smoke, PUC and clutch as "usually doesn't apply" on electric cars, and keeps them out of "Mark the rest as Pass".
+
+To add a car, append it to its make in `lib/catalogue/india.ts` and run `npm test`.
 
 ### AI damage notes
 Opening **Damage notes** on a car sends every unchecked photo to `POST /api/photos/<id>/analyse`, 4 at a time (`AI.concurrency` in `lib/config.ts`). The route downloads the photo, makes one Claude call with the rules from CLAUDE.md and a JSON schema, validates the reply with zod (one retry on invalid JSON, then `failed`), drops findings below 0.5 confidence, and saves the raw output in `inspection_photos.ai_findings` and the notes in `findings` (unaccepted) in one transaction. Retaking a photo re-runs it and replaces its AI notes; notes the dealer added are kept. Failed photos only re-run when the dealer taps **Try again**, and each photo is capped at 10 model calls a day.
@@ -178,7 +187,7 @@ Pick one:
 - **Dashboard:** open **SQL Editor** and run each file in `supabase/migrations/` in name order.
 - **CLI:** `npx supabase login`, `npx supabase link --project-ref <your-ref>`, then `npx supabase db push`.
 
-This creates all tables with Row Level Security, a trigger that gives each new user 3 free credits, and two storage buckets: `logos` (public) and `inspection-photos` (private). If you set the database up before Phase 3, run `20261019000200_photo_paths.sql` too: photo uploads fail without it. For Phase 4 run `20261019000300_ai_analysis.sql`: it adds the `ai_usage` table, the `save_photo_analysis` function and a version stamp on photos. For Phase 5 run `20261019000400_reports.sql`: it adds the `reports` bucket, the `publish_report` function and checks on report slugs and hidden sections. For Phase 6 run `20261019000500_payments.sql`: it adds `apply_razorpay_payment` and a few columns on `payments`. Then run `20261019000600_profiles.sql`: it renames `dealers` to `profiles`, adds `user_type` (existing users who finished signup become `dealer`) and updates the functions that used the old table. Deploy the app code together with this migration: the old code reads `dealers` and the new code reads `profiles`. Then, for the price estimate, run `20261020000700_price_estimates.sql`. Finally run `20261216000800_report_codes.sql` before deploying the code that comes with it: it adds report IDs (`TM-2611-04821`, numbered per month in India time), gives every report already published one in publish order, and updates `publish_report` to assign them. The app reads `reports.code`, so the report pages fail until this migration is in.
+This creates all tables with Row Level Security, a trigger that gives each new user 3 free credits, and two storage buckets: `logos` (public) and `inspection-photos` (private). If you set the database up before Phase 3, run `20261019000200_photo_paths.sql` too: photo uploads fail without it. For Phase 4 run `20261019000300_ai_analysis.sql`: it adds the `ai_usage` table, the `save_photo_analysis` function and a version stamp on photos. For Phase 5 run `20261019000400_reports.sql`: it adds the `reports` bucket, the `publish_report` function and checks on report slugs and hidden sections. For Phase 6 run `20261019000500_payments.sql`: it adds `apply_razorpay_payment` and a few columns on `payments`. Then run `20261019000600_profiles.sql`: it renames `dealers` to `profiles`, adds `user_type` (existing users who finished signup become `dealer`) and updates the functions that used the old table. Deploy the app code together with this migration: the old code reads `dealers` and the new code reads `profiles`. Then, for the price estimate, run `20261020000700_price_estimates.sql`. Finally run `20261216000800_report_codes.sql` before deploying the code that comes with it: it adds report IDs (`TM-2611-04821`, numbered per month in India time), gives every report already published one in publish order, and updates `publish_report` to assign them. The app reads `reports.code`, so the report pages fail until this migration is in. `20261219000900_car_specs.sql` adds an empty `car_specs` table for a brochure specs feature that is on hold; nothing reads it yet.
 
 ### 4. Turn on phone login
 In Supabase go to **Authentication → Sign In / Providers → Phone** and enable it.

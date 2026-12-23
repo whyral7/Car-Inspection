@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKLIST_KEYS, MUST_ANSWER_KEYS, checklistProgress, hasNote, isChecklistKey, isMustAnswer, missingNotes, needsNote } from "./checklist";
+import { CHECKLIST_KEYS, MUST_ANSWER_KEYS, checklistProgress, hasNote, isChecklistKey, isMustAnswer, missingNotes, needsNote, usuallyNotApplicable } from "./checklist";
 
 // Must match the item_key check constraint in supabase/migrations/20261019000000_init.sql.
 const DB_KEYS = [
@@ -64,5 +64,17 @@ describe("required notes", () => {
       ]),
     ).toEqual(["brakes", "spare_key"]);
     expect(missingNotes([])).toEqual([]);
+  });
+});
+
+describe("usuallyNotApplicable", () => {
+  it("flags exhaust, PUC and clutch for electric cars only", () => {
+    expect(Object.keys(usuallyNotApplicable({ fuel: "electric" })).sort()).toEqual(["clutch_gearbox", "exhaust_smoke", "puc_valid"]);
+    expect(usuallyNotApplicable({ fuel: "hybrid" })).toEqual({});
+    expect(usuallyNotApplicable({ fuel: null })).toEqual({});
+  });
+
+  it("never flags a must-answer item", () => {
+    for (const key of Object.keys(usuallyNotApplicable({ fuel: "electric" }))) expect(MUST_ANSWER_KEYS).not.toContain(key);
   });
 });

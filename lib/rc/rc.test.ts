@@ -55,7 +55,8 @@ describe("surepass mapping", () => {
     });
     expect(d).toMatchObject({
       make: "Maruti Suzuki",
-      model: "SWIFT VXI AMT",
+      model: "Swift",
+      variant: "VXI",
       fuel: "petrol_cng",
       transmission: "automatic",
       year: 2018,
@@ -63,6 +64,24 @@ describe("surepass mapping", () => {
       insurance_valid_upto: "2027-03-15",
     });
     expect(d.raw.source).toBe("surepass");
+  });
+
+  it("keeps the RC's text for a car the catalogue doesn't know", () => {
+    expect(mapSurepassData({ maker_description: "ASHOK LEYLAND LTD", maker_model: "STILE LE 8STR" })).toMatchObject({
+      make: "Ashok Leyland",
+      model: "STILE LE 8STR",
+      variant: null,
+    });
+  });
+
+  it("fills the gearbox when the model only came with one", () => {
+    expect(mapSurepassData({ maker_description: "TATA MOTORS PASSENGER VEHICLES LTD", maker_model: "NEXON EV XZ PLUS", fuel_type: "ELECTRIC(BOV)" })).toMatchObject({
+      make: "Tata",
+      model: "Nexon EV",
+      variant: "XZ Plus",
+      fuel: "electric",
+      transmission: "automatic",
+    });
   });
 
   it("leaves missing or junk fields null", () => {

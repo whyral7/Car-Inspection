@@ -258,6 +258,24 @@ export const hi: Strings = {
     choose: "चुनें…",
     save: "गाड़ी सेव करें",
     saving: "सेव हो रहा है…",
+    picker: {
+      makeTitle: "कंपनी चुनें",
+      modelTitle: "मॉडल चुनें",
+      variantTitle: "वेरिएंट चुनें",
+      searchMake: "कंपनी खोजें या लिखें",
+      searchModel: "मॉडल खोजें या लिखें",
+      searchVariant: "वेरिएंट खोजें या लिखें",
+      useTyped: (text: string) => `"${text}" इस्तेमाल करें`,
+      onSale: "अभी बिक रहे हैं",
+      pastModels: "अब नहीं बिकते",
+      years: (from: number, to: number | null) => (to === null ? `${from} से अब तक` : from === to ? String(from) : `${from} से ${to}`),
+      makeFirst: "मॉडल देखने के लिए पहले कंपनी चुनें। या ऊपर मॉडल लिखें।",
+      noModels: (make: string) => `${make} के मॉडल की सूची नहीं है। ऊपर मॉडल लिखें।`,
+      noVariants: "इस मॉडल के वेरिएंट की सूची नहीं है। गाड़ी के बैज या RC पर जैसा लिखा है, वैसा लिखें।",
+      noMatch: "कुछ नहीं मिला। स्पेलिंग जांचें, या पूरा नाम लिखें।",
+      clearVariant: "कोई वेरिएंट नहीं",
+      yearOutside: (model: string, years: string) => `हमारी सूची में ${model} भारत में बिकने के साल: ${years}। RC पर साल जांचें।`,
+    },
     fuels: {
       petrol: "पेट्रोल",
       diesel: "डीज़ल",
@@ -441,6 +459,7 @@ export const hi: Strings = {
   },
 
   checklist: {
+    usuallyNa: { electric: "इलेक्ट्रिक गाड़ी: यह आम तौर पर लागू नहीं होता। लागू न हो तो N/A चुनें।" },
     title: "चेकलिस्ट",
     subtitle: "गाड़ी की हर चीज़ जाँचकर रेटिंग दें। जो लागू न हो उसके लिए N/A चुनें।",
     legend: "ठीक: जाँचा, कोई दिक़्क़त नहीं। ध्यान दें: मरम्मत या दोबारा जाँच चाहिए। ख़राब: काम नहीं करता, या सुरक्षित नहीं है।",

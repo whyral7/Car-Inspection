@@ -261,6 +261,24 @@ export const en = {
     choose: "Choose…",
     save: "Save car",
     saving: "Saving…",
+    picker: {
+      makeTitle: "Choose the make",
+      modelTitle: "Choose the model",
+      variantTitle: "Choose the variant",
+      searchMake: "Search or type the make",
+      searchModel: "Search or type the model",
+      searchVariant: "Search or type the variant",
+      useTyped: (text: string) => `Use "${text}"`,
+      onSale: "On sale now",
+      pastModels: "No longer sold",
+      years: (from: number, to: number | null) => (to === null ? `${from} to now` : from === to ? String(from) : `${from} to ${to}`),
+      makeFirst: "Choose the make first to see its models. Or type the model above.",
+      noModels: (make: string) => `There's no model list for ${make}. Type the model above.`,
+      noVariants: "There's no variant list for this model. Type the variant as it's badged on the car or written on the RC.",
+      noMatch: "Nothing matches. Check the spelling, or type the full name.",
+      clearVariant: "No variant",
+      yearOutside: (model: string, years: string) => `Our list has the ${model} on sale in India: ${years}. Check the year on the RC.`,
+    },
     fuels: {
       petrol: "Petrol",
       diesel: "Diesel",
@@ -449,6 +467,7 @@ export const en = {
   },
 
   checklist: {
+    usuallyNa: { electric: "Electric car: this usually doesn't apply. Choose N/A unless it does." },
     title: "Checklist",
     subtitle: "Rate each item on the car. Choose N/A if it doesn't apply.",
     legend: "Pass: checked, no issue. Attention: needs a repair or a closer look. Fail: doesn't work, or isn't safe.",
