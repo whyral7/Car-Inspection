@@ -1,6 +1,6 @@
 /**
  * Accessible progress track (the brand's 4px track; `md` is 8px for a screen's main progress).
- * `label` names it for screen readers ("Photos taken"). Progress is olive: it is not a rating.
+ * `label` names it for screen readers ("Photos taken"). Progress takes the accent: it is not a rating.
  */
 export function ProgressBar({
   value,

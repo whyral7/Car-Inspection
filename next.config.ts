@@ -10,12 +10,12 @@ const lanOrigins = [
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanOrigins,
-  // The PDF and the link preview images read the brand fonts and logo files from disk at runtime. The PDF is also built
+  // The PDF and the link preview images read the brand fonts from disk at runtime. The PDF is also built
   // after publishing, from the report screen's server action.
   outputFileTracingIncludes: {
-    "/r/**": ["./assets/fonts/*.ttf", "./assets/brand/*"],
-    "/app/cars/**": ["./assets/fonts/*.ttf", "./assets/brand/*"],
-    "/opengraph-image": ["./assets/fonts/*.ttf", "./assets/brand/*"],
+    "/r/**": ["./assets/fonts/*.ttf"],
+    "/app/cars/**": ["./assets/fonts/*.ttf"],
+    "/opengraph-image": ["./assets/fonts/*.ttf"],
   },
   async headers() {
     return [

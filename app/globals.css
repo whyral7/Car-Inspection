@@ -50,21 +50,12 @@
   }
 }
 
-/* The logo shows its colour artwork on light grounds and the reverse artwork on dark ones (components/logo.tsx). */
-.tm-logo-light { display: var(--logo-light, block); }
-.tm-logo-dark { display: var(--logo-dark, none); }
-[data-theme="light"] { --logo-light: block; --logo-dark: none; }
-[data-theme="dark"] { --logo-light: none; --logo-dark: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --logo-light: none; --logo-dark: block; }
-}
-
 :root {
   /* The app follows the phone's light or dark setting (the brand tokens switch on prefers-color-scheme).
      This line makes the browser's own parts follow too: date pickers, select lists, scrollbars. */
   color-scheme: light dark;
 }
-[data-theme="light"] { color-scheme: light; }
+[data-theme="light"], [data-theme="signal"] { color-scheme: light; }
 [data-theme="dark"] { color-scheme: dark; }
 
 html {
@@ -110,7 +101,8 @@ body {
 }
 
 ::selection {
-  background: var(--accent-tint);
+  background: var(--highlight);
+  color: var(--on-highlight);
 }
 
 dialog::backdrop {

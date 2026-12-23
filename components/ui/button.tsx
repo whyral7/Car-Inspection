@@ -11,7 +11,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 // `tm-btn` lets the bottom bar size its buttons up without every screen passing size="lg".
 const base =
-  "tm-btn inline-flex select-none items-center justify-center gap-2 rounded-md tracking-[var(--tracking-button)] transition-[background-color,border-color,color,scale] active:scale-[var(--button-press-scale)]";
+  "tm-btn inline-flex select-none items-center justify-center gap-2 rounded-md transition-[background-color,border-color,color,scale] active:scale-[var(--button-press-scale)]";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "min-h-[var(--button-height)] px-4 [font:var(--button-font)]",
@@ -22,10 +22,11 @@ const sizes: Record<ButtonSize, string> = {
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-button-primary-bg text-button-primary-fg hover:bg-button-primary-bg-hover active:bg-button-primary-bg-hover",
   secondary:
-    "border border-button-secondary-border bg-button-secondary-bg text-button-secondary-fg hover:bg-button-secondary-bg-hover active:bg-button-secondary-bg-hover",
-  ghost: "text-button-ghost-fg hover:bg-button-ghost-bg-hover active:bg-button-ghost-bg-hover",
+    "border-[1.5px] border-button-secondary-border bg-button-secondary-bg text-button-secondary-fg hover:bg-button-secondary-bg-hover active:bg-button-secondary-bg-hover",
+  // Ink with a yellow marker line, so it reads as an action without competing with the primary.
+  ghost: "text-button-ghost-fg underline decoration-button-ghost-mark decoration-[3px] underline-offset-[5px] hover:bg-button-ghost-bg-hover active:bg-button-ghost-bg-hover",
   // Outlined, never a red fill; the screen confirms or offers undo.
-  danger: "border border-button-danger-border bg-button-danger-bg text-button-danger-fg hover:bg-button-danger-bg-hover active:bg-button-danger-bg-hover",
+  danger: "border-[1.5px] border-button-danger-border bg-button-danger-bg text-button-danger-fg hover:bg-button-danger-bg-hover active:bg-button-danger-bg-hover",
   "danger-ghost": "text-button-danger-fg hover:bg-button-danger-bg-hover active:bg-button-danger-bg-hover",
 };
 
@@ -68,7 +69,7 @@ export function LinkButton({ variant = "primary", size = "md", icon, className, 
 
 /** Plain-text action ("Edit", "Retake") that still has a 44px tap target. */
 export function TextButton({ tone = "brand", className = "", ...props }: ComponentProps<"button"> & { tone?: "brand" | "muted" | "danger" }) {
-  const color = { brand: "text-button-ghost-fg", muted: "text-text-muted", danger: "text-button-danger-fg" }[tone];
+  const color = { brand: "text-button-ghost-fg underline decoration-button-ghost-mark decoration-[3px] underline-offset-[5px]", muted: "text-text-muted", danger: "text-button-danger-fg" }[tone];
   return (
     <button
       type="button"

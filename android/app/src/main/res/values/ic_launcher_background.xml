@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Olive Khaki, the brand accent (ACCENT_COLOR in lib/config.ts). -->
-    <color name="ic_launcher_background">#556B1F</color>
-    <!-- Paper, the app ground (THEME_COLOR in lib/config.ts). -->
-    <color name="splash_background">#F6F4EF</color>
+    <!-- Plate Yellow, behind the launcher icon and the light splash. -->
+    <color name="ic_launcher_background">#FFC917</color>
+    <color name="splash_background">#FFC917</color>
 </resources>

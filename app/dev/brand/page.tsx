@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
+import { Logo } from "@/components/logo";
+import { Plate } from "@/components/plate";
 import { RedFlag } from "@/components/red-flag";
-import { Button, Field, FormError, SelectField, StickyBar } from "@/components/ui";
+import { Tread } from "@/components/tread";
+import { Badge, Button, Field, FormError, SelectField, StickyBar } from "@/components/ui";
 import { ScoreBadge } from "@/components/report/report-view";
 import { VerdictBadge, resultVerdict, severityVerdict } from "@/components/verdict-badge";
 import { getT } from "@/lib/i18n.server";
@@ -22,7 +25,8 @@ const COLOURS = [
 ] as const;
 
 const TYPE_STYLES = [
-  ["type-display-lg", "8.4"],
+  ["type-display-xl", "8.4"],
+  ["type-display-lg", "Know the car"],
   ["type-heading-1", "Maruti Suzuki Swift VXi"],
   ["type-heading-2", "Exterior"],
   ["type-body-lg", "Stand 2 metres back with the whole car in frame."],
@@ -46,8 +50,11 @@ function Showcase({ t, dark }: { t: Strings; dark: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <Block title="Logo">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG */}
-        <img src={dark ? "/brand/treadmark-lockup-horizontal-reverse.svg" : "/brand/treadmark-lockup-horizontal-color.svg"} alt="Treadmark" width={240} height={49} className="h-10 w-auto self-start" />
+        <Logo height={40} className="self-start" />
+        <div data-theme="signal" className="relative overflow-hidden rounded-md bg-bg p-6">
+          <Tread id={`tread-${dark}`} scale={1.6} />
+          <Logo height={40} className="relative" />
+        </div>
       </Block>
 
       <Block title="Colour">
@@ -111,13 +118,21 @@ function Showcase({ t, dark }: { t: Strings; dark: boolean }) {
             </VerdictBadge>
           ))}
         </div>
-        <span className="self-start rounded-sm border border-highlight-badge-border bg-highlight-badge-bg px-2 py-1 type-caption-strong text-highlight-badge-fg">
+        <Badge tone="highlight" className="self-start">
           {t.home.bestValue}
-        </span>
+        </Badge>
+      </Block>
+
+      <Block title="Plate">
+        <div className="flex flex-wrap items-center gap-3">
+          <Plate reg="MH12AB1234" size="lg" />
+          <Plate reg="DL8CAQ9007" />
+          <Plate reg="22BH6517A" size="sm" />
+        </div>
       </Block>
 
       <Block title="ScoreMeter">
-        <div className="flex flex-wrap justify-between gap-4">
+        <div className="flex flex-col gap-4">
           {[9.3, 8.4, 6.5, 4.7, 3.1].map((score) => (
             <ScoreBadge key={score} t={t} view={{ score, scoreText: formatScore(score), band: scoreBand(score) }} />
           ))}

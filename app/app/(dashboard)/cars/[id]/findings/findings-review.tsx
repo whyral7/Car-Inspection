@@ -284,7 +284,7 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
         title={t.findings.title}
         meta={
           <>
-            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{regNumber}</span>
+            <span className="type-code-strong tracking-[var(--tracking-plate)] text-text">{regNumber}</span>
             {carTitle && ` · ${carTitle}`}
           </>
         }

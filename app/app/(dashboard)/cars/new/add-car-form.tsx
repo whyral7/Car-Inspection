@@ -26,7 +26,7 @@ const notices = (t: Strings): Record<Lookup["status"], string | null> => ({
 /** Amber note with an icon: something to know, not an error. */
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <p className="flex animate-rise-in items-start gap-2 rounded-md bg-accent-tint px-4 py-3 type-body-sm text-text">
+    <p className="flex animate-rise-in items-start gap-2 rounded-md bg-surface-sunken px-4 py-3 type-body-sm text-text">
       <InfoIcon size={18} className="mt-px" />
       <span>{children}</span>
     </p>

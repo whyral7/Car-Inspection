@@ -147,7 +147,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
         title={published ? t.report.publishedTitle : t.report.previewTitle}
         meta={
           <>
-            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{view.car.regNumber}</span>
+            <span className="type-code-strong tracking-[var(--tracking-plate)] text-text">{view.car.regNumber}</span>
             {view.car.title && ` · ${view.car.title}`}
           </>
         }
@@ -211,7 +211,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
               readOnly
               value={published.url}
               onFocus={(e) => e.currentTarget.select()}
-              className={`${inputClass} bg-input-disabled-bg font-mono text-text-muted`}
+              className={`${inputClass} bg-input-disabled-bg text-text-muted`}
             />
           </label>
           <p className="type-caption text-text-muted">
@@ -269,13 +269,13 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
           )}
         </div>
         {searching !== null ? (
-          <div role="status" className="flex animate-rise-in flex-col gap-2 rounded-md bg-accent-tint p-4">
-            <p className="flex items-center gap-2 type-label text-accent-hover">
+          <div role="status" className="flex animate-rise-in flex-col gap-2 rounded-md bg-surface-sunken p-4">
+            <p className="flex items-center gap-2 type-label text-text">
               <Spinner />
               {t.report.price.stages[stage]}
             </p>
             <ProgressBar value={Math.min(57, searching)} max={60} label={t.report.price.stages[stage]} size="sm" className="!bg-surface" />
-            <p className="type-caption text-accent-hover tabular">{t.report.price.elapsed(searching)}</p>
+            <p className="type-caption text-text tabular">{t.report.price.elapsed(searching)}</p>
           </div>
         ) : (
           <Button variant={view.price ? "secondary" : "primary"} onClick={onEstimate} disabled={searchesLeft < 1} icon={view.price ? <RefreshIcon size={18} /> : <SearchIcon size={18} />}>

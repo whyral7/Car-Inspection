@@ -1,43 +1,20 @@
-/* Treadmark base layer. Import AFTER treadmark-tokens.css.
-   Maps the brand font stacks onto the next/font variables from brand/next/fonts.ts,
-   and adds one class per type style so components never hand-set font sizes. */
+/* Treadmark base layer. Import AFTER treadmark-tokens.css and BEFORE treadmark-tailwind-v4.css.
+   Joins the font parts from brand/next/fonts.ts into three stacks; the type-* utilities use them. */
 :root {
-  /* brand/next/fonts.ts loads each font in parts (Latin, Devanagari, accented Latin); joined here. */
-  --font-martel-sans: var(--font-martel-latin), var(--font-martel-devanagari), var(--font-martel-ext);
-  --font-plex-mono: var(--font-plex-latin), var(--font-plex-ext);
-  --font-sans: var(--font-martel-sans), system-ui, sans-serif;
-  --font-display: var(--font-martel-sans), system-ui, sans-serif;
-  --font-hindi: var(--font-martel-sans), "Noto Sans Devanagari", sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+  --font-stack-text: var(--font-text-latin), var(--font-text-devanagari), var(--font-text-ext), system-ui, sans-serif;
+  --font-stack-display: var(--font-display-latin), var(--font-display-devanagari), var(--font-text-ext), system-ui, sans-serif;
+  /* Plates, readings and codes are Latin; a Hindi word among them falls back to the text font. */
+  --font-stack-reading: var(--font-reading-latin), var(--font-text-devanagari), var(--font-text-ext), system-ui, sans-serif;
 }
-/* The language switch: its one Hindi word comes from a 2 KB file, so English pages skip the full Devanagari font. */
-.tm-lang-switch { font-family: var(--font-martel-toggle), var(--font-sans); }
+/* The language switch: its one Hindi word comes from a 1.4 KB file, so English pages skip the Hindi fonts. */
+.tm-lang-switch { font-family: var(--font-text-toggle), var(--font-stack-text); }
 html { background: var(--bg); color: var(--text); font: var(--type-body); -webkit-font-smoothing: antialiased; }
 :lang(hi) { line-height: 1.6; }                       /* Devanagari needs room for matras */
-/* The type styles set their own line height, so Hindi pages loosen them: headings to 1.35, text to 1.6.
+/* The type styles set their own line height, so Hindi pages loosen them: headings to 1.25, text to 1.6.
    Attribute selectors also catch responsive variants such as sm:type-display-xl. */
-:lang(hi) :is([class*="type-display"], [class*="type-heading"]) { line-height: 1.35; }
+:lang(hi) :is([class*="type-display"], [class*="type-heading"]) { line-height: 1.25; letter-spacing: 0; }
 :lang(hi) :is([class*="type-body"], [class*="type-title"], [class*="type-label"], [class*="type-caption"], [class*="type-overline"], [class*="type-micro"]) { line-height: 1.6; }
 :focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .tabular { font-variant-numeric: tabular-nums; }
 .caps { text-transform: uppercase; letter-spacing: var(--tracking-caps); } /* not .overline: Tailwind owns that name */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
-
-/* Type styles: class="type-label" etc. */
-.type-body { font: var(--type-body); }
-.type-body-lg { font: var(--type-body-lg); }
-.type-body-sm { font: var(--type-body-sm); }
-.type-caption { font: var(--type-caption); }
-.type-caption-strong { font: var(--type-caption-strong); }
-.type-code { font: var(--type-code); }
-.type-code-sm { font: var(--type-code-sm); }
-.type-code-strong { font: var(--type-code-strong); }
-.type-display-lg { font: var(--type-display-lg); }
-.type-display-xl { font: var(--type-display-xl); }
-.type-heading-1 { font: var(--type-heading-1); }
-.type-heading-2 { font: var(--type-heading-2); }
-.type-label { font: var(--type-label); }
-.type-micro { font: var(--type-micro); }
-.type-overline { font: var(--type-overline); }
-.type-reading { font: var(--type-reading); }
-.type-title-sm { font: var(--type-title-sm); }
