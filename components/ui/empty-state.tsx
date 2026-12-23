@@ -21,7 +21,8 @@ export function EmptyState({
 }) {
   return (
     <div className={`flex flex-col items-center px-6 py-8 text-center ${plain ? "" : "rounded-lg bg-surface shadow-card"}`}>
-      <span className="flex size-14 items-center justify-center rounded-md bg-highlight text-on-highlight">{icon}</span>
+      {/* Icons are ink; olive is kept for the one action below. */}
+      <span className="flex size-12 items-center justify-center rounded-md bg-surface-sunken text-text">{icon}</span>
       <Heading className="mt-4 type-heading-2">{title}</Heading>
       {body && <div className="mt-2 max-w-sm type-body text-text-muted">{body}</div>}
       {children && <div className="mt-6 flex w-full max-w-xs flex-col gap-2">{children}</div>}

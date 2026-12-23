@@ -1,32 +1,33 @@
 import "server-only";
 // Imported as PdfPicture: react-pdf images have no alt text, and the lint rule for <Image> expects one.
-import { Circle, Document, Font, G, Image as PdfPicture, Link, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { Circle, Document, Font, Image as PdfPicture, Link, Page, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { APP_NAME } from "@/lib/config";
 import { formatPhone } from "@/lib/report/share";
 import { scoreBars } from "@/lib/score";
 import { en as t } from "@/lib/strings";
-import { MARK, TILE_RADIUS, WORD } from "@/lib/brand/artwork";
-import { SCORE_RIBS } from "@/lib/brand/score-ribs";
-import { FONT_FILES } from "./brand-assets";
+import { FONT_FILES, PDF_ART } from "./brand-assets";
 import { qrPath } from "./qr";
 import { C, RESULT_COLORS, SEVERITY_COLORS, VERDICT_COLORS, type Verdict } from "./colors";
 import { dealerPlace, redFlags, type DetailRow, type ReportCheckItem, type ReportView } from "./view";
 
-const DISPLAY = "Display";
-const READING = "Reading";
-
-// The same layout as the public page, on white A4: header, car and score, photos, damage notes, checklist,
-// documents, disclaimer, then a QR code to the live report. The score plate is the page's only yellow, so it
-// also prints well in black and white.
+// The same layout as the public page, on A4 Paper: header, car and score, photos, damage notes, checklist,
+// documents, disclaimer, then a QR code to the live report. Treadmark brand: Martel Sans for text, IBM Plex Mono for plates, readings and prices.
 Font.register({
-  family: "Text",
+  family: "Martel Sans",
   fonts: [
-    { src: FONT_FILES.text, fontWeight: 400 },
-    { src: FONT_FILES.strong, fontWeight: 600 },
+    { src: FONT_FILES.regular, fontWeight: 400 },
+    { src: FONT_FILES.semibold, fontWeight: 600 },
+    { src: FONT_FILES.bold, fontWeight: 700 },
+    { src: FONT_FILES.extrabold, fontWeight: 800 },
   ],
 });
-Font.register({ family: DISPLAY, src: FONT_FILES.display });
-Font.register({ family: READING, src: FONT_FILES.reading });
+Font.register({
+  family: "IBM Plex Mono",
+  fonts: [
+    { src: FONT_FILES.mono, fontWeight: 400 },
+    { src: FONT_FILES.monoMedium, fontWeight: 500 },
+  ],
+});
 // Don't split words like "Odometer" across lines.
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -40,34 +41,32 @@ type Props = {
   images: ReadonlyMap<string, PdfImage>;
 };
 
+const MONO = "IBM Plex Mono";
 const s = StyleSheet.create({
   // Don't set lineHeight on the page (or a wrapper): react-pdf then drops the fixed footer or spaces rows out.
-  page: { paddingTop: 32, paddingBottom: 52, paddingHorizontal: 32, fontFamily: "Text", fontSize: 9.5, color: C.ink, backgroundColor: C.white },
-  footer: { position: "absolute", bottom: 20, left: 32, right: 32, flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, color: C.muted },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 12, borderBottomWidth: 1.5, borderBottomColor: C.ink },
+  page: { paddingTop: 32, paddingBottom: 52, paddingHorizontal: 32, fontFamily: "Martel Sans", fontSize: 9.5, color: C.ink, backgroundColor: C.paper },
+  footer: { position: "absolute", bottom: 20, left: 32, right: 32, flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, color: C.subtle },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.border },
   logo: { width: 40, height: 40, objectFit: "contain", borderRadius: 6 },
-  lockup: { width: 26 * ((WORD.x + WORD.width) / 100), height: 26 },
-  dealerName: { fontSize: 13, fontWeight: 600 },
-  muted: { color: C.muted },
+  // Small lockup: 1820 x 373 artwork, shown 120pt wide (35 mm, the brand minimum for the full lockup is met).
+  lockup: { width: 120, height: 24.6 },
+  dealerName: { fontSize: 13, fontWeight: 700 },
+  muted: { color: C.subtle },
   small: { fontSize: 8 },
-  reading: { fontFamily: READING },
-  reportTag: { fontFamily: READING, fontSize: 7.5, color: C.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  mono: { fontFamily: MONO, fontWeight: 500 },
+  reportTag: { fontSize: 7, color: C.subtle, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.56 },
   hero: { flexDirection: "row", gap: 16, marginTop: 14 },
-  plate: { alignSelf: "flex-start", borderWidth: 1.5, borderColor: C.ink, borderRadius: 3, paddingHorizontal: 7, paddingVertical: 2, fontFamily: READING, fontSize: 13, letterSpacing: 1 },
-  carTitle: { fontFamily: DISPLAY, fontSize: 25, lineHeight: 1.05, marginTop: 8 },
+  plate: { alignSelf: "flex-start", borderWidth: 1.5, borderColor: C.ink, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2, fontFamily: MONO, fontSize: 11, fontWeight: 500, letterSpacing: 1.2 },
+  carTitle: { fontSize: 18, fontWeight: 700, marginTop: 6 },
   details: { flexDirection: "row", flexWrap: "wrap", marginTop: 8 },
   detail: { width: "50%", flexDirection: "row", paddingVertical: 3, paddingRight: 10, borderBottomWidth: 0.5, borderBottomColor: C.border },
-  detailLabel: { flex: 1, color: C.muted },
+  detailLabel: { flex: 1, color: C.subtle },
   detailValue: { fontWeight: 600, textAlign: "right" },
-  scoreBox: { width: 168, alignSelf: "flex-start", backgroundColor: C.yellow, borderRadius: 6, padding: 12 },
-  scoreRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingBottom: 6, borderBottomWidth: 1.5, borderBottomColor: C.ink },
-  scoreValue: { fontFamily: DISPLAY, fontSize: 58, lineHeight: 0.92 },
-  scoreOutOf: { fontFamily: DISPLAY, fontSize: 17, marginBottom: 7, marginLeft: 2 },
-  ribs: { width: 45, height: 34, marginBottom: 9 },
-  grade: { fontFamily: DISPLAY, fontSize: 16, marginTop: 6 },
+  scoreBox: { width: 130, alignItems: "flex-end" },
+  scoreValue: { fontSize: 34, fontWeight: 800, lineHeight: 1, letterSpacing: -0.6 },
+  bars: { flexDirection: "row", alignItems: "flex-end", gap: 2, marginLeft: 6, marginBottom: 3 },
   section: { marginTop: 18 },
-  sectionTitle: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 6, paddingBottom: 3, borderBottomWidth: 1, borderBottomColor: C.ink },
-  sectionName: { fontFamily: DISPLAY, fontSize: 16 },
+  sectionTitle: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", fontSize: 12, fontWeight: 700, marginBottom: 6, paddingBottom: 3, borderBottomWidth: 1, borderBottomColor: C.ink },
   photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   photoCell: { width: 172 },
   photo: { width: 172, height: 129, objectFit: "cover", borderRadius: 4, backgroundColor: C.sunken },
@@ -75,7 +74,7 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: C.border },
   chip: { flexDirection: "row", alignItems: "center", gap: 3, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 2, width: 66 },
   chipText: { fontSize: 7.5, fontWeight: 600 },
-  groupTitle: { fontSize: 7, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: 0.56, marginTop: 8, marginBottom: 1 },
+  groupTitle: { fontSize: 7, fontWeight: 600, color: C.subtle, textTransform: "uppercase", letterSpacing: 0.56, marginTop: 8, marginBottom: 1 },
   disclaimer: { marginTop: 18, padding: 10, borderRadius: 6, backgroundColor: C.sunken, fontWeight: 600, textAlign: "center" },
   signoff: { marginTop: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   // 64pt (23 mm) with the quiet zone, the seal's old slot, so the sign-off is no taller. Scans in black and white too.
@@ -109,18 +108,6 @@ function VerdictChip({ chip, label }: { chip: { fg: string; bg: string; glyph: V
   );
 }
 
-function Lockup() {
-  return (
-    <Svg style={s.lockup} viewBox={`0 0 ${WORD.x + WORD.width} 100`}>
-      <Rect x={0} y={0} width={100} height={100} rx={TILE_RADIUS} fill={C.yellow} />
-      <Path d={MARK} fill={C.ink} />
-      <G transform={`translate(${WORD.x}, ${WORD.baseline})`}>
-        <Path d={WORD.d} fill={C.ink} />
-      </G>
-    </Svg>
-  );
-}
-
 /** The live report's link as a QR code, so a printout leads back to the report as published. */
 function QrCode({ url }: { url: string }) {
   const { size, d } = qrPath(url);
@@ -134,8 +121,8 @@ function QrCode({ url }: { url: string }) {
 function SectionTitle({ title, aside }: { title: string; aside?: string }) {
   return (
     <View style={s.sectionTitle} minPresenceAhead={60}>
-      <Text style={s.sectionName}>{title}</Text>
-      {aside ? <Text style={[s.small, s.muted]}>{aside}</Text> : null}
+      <Text>{title}</Text>
+      {aside ? <Text style={[s.small, s.muted, { fontWeight: 400 }]}>{aside}</Text> : null}
     </View>
   );
 }
@@ -188,7 +175,7 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
         </View>
 
         <View style={s.header}>
-          {logo ? <PdfPicture src={logo} style={s.logo} /> : <Lockup />}
+          {logo ? <PdfPicture src={logo} style={s.logo} /> : <PdfPicture src={PDF_ART.lockupSmall} style={s.lockup} />}
           <View style={{ flex: 1 }}>
             <Text style={s.dealerName}>{view.dealer.name}</Text>
             {place ? <Text style={[s.small, s.muted]}>{place}</Text> : null}
@@ -196,10 +183,10 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <Text style={s.reportTag}>{t.publicReport.heading}</Text>
-            {/* Report ID and time, top right. */}
-            {view.code ? <Text style={[s.small, s.reading, { color: C.muted }]}>{t.publicReport.reportId(view.code)}</Text> : null}
+            {/* Report ID and time, top right, in mono. */}
+            {view.code ? <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{t.publicReport.reportId(view.code)}</Text> : null}
             {view.publishedStamp ? (
-              <Text style={[s.small, s.reading, { color: C.muted }]}>{[view.publishedStamp, view.dealer.city].filter(Boolean).join(" · ")}</Text>
+              <Text style={[s.small, s.mono, { color: C.muted, fontWeight: 400 }]}>{[view.publishedStamp, view.dealer.city].filter(Boolean).join(" · ")}</Text>
             ) : null}
           </View>
         </View>
@@ -211,19 +198,18 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
             <Details rows={view.car.details} />
           </View>
           <View style={s.scoreBox}>
-            <View style={s.scoreRow}>
-              <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
-                <Text style={s.scoreValue}>{view.scoreText}</Text>
-                <Text style={s.scoreOutOf}>{t.publicReport.outOf}</Text>
-              </View>
-              <Svg style={s.ribs} viewBox={`0 0 ${SCORE_RIBS.width} ${SCORE_RIBS.height}`}>
-                {SCORE_RIBS.paths.map((d, i) => (
-                  <Path key={d} d={d} fill={i < filled ? C.ink : C.yellowDeep} />
+            <Text style={s.reportTag}>{t.publicReport.score}</Text>
+            <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 4 }}>
+              <Text style={s.scoreValue}>{view.scoreText}</Text>
+              <Text style={[s.muted, { fontSize: 11, marginBottom: 3 }]}>{t.publicReport.outOf}</Text>
+              <View style={s.bars}>
+                {[9, 11.5, 14, 16.5, 19].map((h, i) => (
+                  <View key={h} style={{ width: 4, height: h, borderRadius: 1, backgroundColor: i + 1 === filled ? C.olive : i < filled ? C.ink : C.border }} />
                 ))}
-              </Svg>
+              </View>
             </View>
-            <Text style={s.grade}>{t.publicReport.bands[view.band]}</Text>
-            <Text style={s.small}>{t.publicReport.flagsSub(redCount, flags.length - redCount)}</Text>
+            <Text style={{ fontWeight: 700, marginTop: 4 }}>{t.publicReport.bands[view.band]}</Text>
+            <Text style={[s.small, s.muted]}>{t.publicReport.flagsSub(redCount, flags.length - redCount)}</Text>
           </View>
         </View>
 
@@ -235,7 +221,7 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
               <View key={flag.key} style={[s.flag, { backgroundColor: VERDICT_COLORS[flag.tone].bg }]}>
                 <Glyph kind={flag.tone} color={VERDICT_COLORS[flag.tone].fg} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: 600 }}>{flag.title}</Text>
+                  <Text style={{ fontWeight: 700 }}>{flag.title}</Text>
                   <Text style={{ color: C.muted }}>{flag.body ?? (flag.rated ? t.publicReport.flagRated(flag.rated) : "")}</Text>
                 </View>
               </View>
@@ -253,7 +239,7 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
                 <View key={i} style={s.row} wrap={false}>
                   <VerdictChip chip={SEVERITY_COLORS[f.severity]} label={f.severityLabel} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: 600 }}>
+                    <Text style={{ fontWeight: 700 }}>
                       {f.typeLabel}
                       {f.location ? <Text style={{ fontWeight: 400 }}>{` · ${f.location}`}</Text> : null}
                     </Text>
@@ -271,7 +257,7 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
             {/* The range, how it was reached and its caveat stay together. */}
             <View wrap={false}>
               <SectionTitle title={t.publicReport.price} />
-              <Text style={[s.reading, { fontFamily: DISPLAY, fontSize: 20 }]}>{view.price.rangeText}</Text>
+              <Text style={[s.mono, { fontSize: 15 }]}>{view.price.rangeText}</Text>
               <Text style={[s.small, { color: C.muted, marginTop: 3 }]}>
                 {view.price.adjusted
                   ? t.publicReport.priceAdjusted(view.price.marketRangeText, view.price.adjustmentText, view.scoreText)
@@ -285,11 +271,11 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
               <Text style={[s.small, s.muted, { marginTop: 6 }]}>{t.publicReport.priceBasedOn(view.price.comparables.length, view.price.searchedOn)}</Text>
               {view.price.comparables.map((c) => (
                 <View key={c.url} style={[s.row, { paddingVertical: 3 }]} wrap={false}>
-                  <Link src={c.url} style={[s.small, { flex: 1, color: C.ink }]}>
+                  <Link src={c.url} style={[s.small, { flex: 1, color: C.olive }]}>
                     {c.title}
                     {` (${[c.host, c.detail].filter(Boolean).join(" · ")})`}
                   </Link>
-                  {c.priceText ? <Text style={[s.small, s.reading]}>{c.priceText}</Text> : null}
+                  {c.priceText ? <Text style={[s.small, s.mono]}>{c.priceText}</Text> : null}
                 </View>
               ))}
             </View>
@@ -349,10 +335,10 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
         <View style={s.signoff} wrap={false}>
           <View style={{ flex: 1 }}>
             <Text style={[s.small, s.muted]}>{t.publicReport.inspectedBy}</Text>
-            <Text style={{ fontWeight: 600 }}>{view.dealer.name}</Text>
+            <Text style={{ fontWeight: 700 }}>{view.dealer.name}</Text>
             <Text style={[s.small, s.muted, { marginTop: 4 }]}>
               {`${t.publicReport.verifyAt} `}
-              <Link src={reportUrl} style={{ color: C.ink, fontFamily: READING }}>
+              <Link src={reportUrl} style={{ color: C.olive, fontFamily: MONO }}>
                 {reportUrl.replace(/^https?:\/\//, "")}
               </Link>
               {` ${t.publicReport.pdfScan}`}

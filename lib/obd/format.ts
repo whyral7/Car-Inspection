@@ -1,7 +1,7 @@
 import type { Strings } from "@/lib/strings";
 import { PID_BY_KEY, type Reading } from "./pids";
 
-/** "780 rpm", "14.1 V", "-3.1 %". Readings are shown in the reading font with tabular digits. */
+/** "780 rpm", "14.1 V", "-3.1 %". Readings are shown in IBM Plex Mono with tabular digits. */
 export function formatReading(t: Strings, { key, value }: Reading): string {
   const def = PID_BY_KEY.get(key);
   const decimals = def?.decimals ?? 0;

@@ -1,12 +1,11 @@
 export const APP_NAME = "Treadmark";
-/** Browser and PWA chrome: the header's white, so the status bar and the header read as one. The yellow lives in the app icon. */
-export const THEME_COLOR = "#FFFFFF";
-/** The same bar when the phone is in dark mode: the header's dark surface. */
-export const THEME_COLOR_DARK = "#1F1F1C";
-/** The installed app's launch screen, behind the yellow icon: Plate Yellow. */
-export const BACKGROUND_COLOR = "#FFC917";
-/** Tyre Black, for third-party surfaces that take one accent colour (Razorpay Checkout). */
-export const ACCENT_COLOR = "#141412";
+/** Browser and PWA chrome: Paper, so the status bar matches the page (the olive lives in the app icon). Brand style guide, section 3. */
+export const THEME_COLOR = "#F6F4EF";
+/** The same bar when the phone is in dark mode: the night ground. */
+export const THEME_COLOR_DARK = "#17141F";
+export const BACKGROUND_COLOR = "#F6F4EF";
+/** Olive Khaki, for third-party surfaces that take one accent colour (Razorpay Checkout). */
+export const ACCENT_COLOR = "#556B1F";
 
 export const FREE_CREDITS = 3;
 

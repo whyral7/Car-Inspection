@@ -39,7 +39,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/app/cred
       <Card as="section" aria-label={t.dashboard.credits} className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <p className="caps type-overline text-text-subtle">{t.dashboard.credits}</p>
-          <p className="type-display-lg">{profile.credits}</p>
+          <p className="font-mono type-display-lg">{profile.credits}</p>
           <p className="type-caption text-text-muted">{t.dashboard.creditsHint}</p>
           <Link
             href="/app/profile#history"

@@ -72,8 +72,6 @@ export const en = {
       { title: `Shoot ${photos} guided photos`, body: "The app shows each angle. AI marks visible dents, scratches and rust. You confirm, edit or delete every note." },
       { title: "Share on WhatsApp", body: "Send a report with a score out of 10, every photo and a PDF. It opens with one tap. No app needed." },
     ],
-    anglesTitle: (photos: number) => `The same ${photos} photos for every car`,
-    anglesBody: "The app draws each angle before you shoot it, so nothing is skipped and two cars can be compared side by side.",
     whyTitle: "Who it's for",
     why: [
       { title: "Used-car dealers", body: "Your dealership name, logo and phone on every report and PDF. Inspect your whole stock." },

@@ -5,8 +5,8 @@ import { ChevronRightIcon } from "@/components/icons";
 type Tone = "default" | "brand" | "success" | "warning" | "danger" | "muted";
 type Padding = "none" | "sm" | "md" | "lg";
 
-// Tints are for status and information only: accent-tint for the current step or a selected row,
-// the rating tints for a result. Tinted cards have no edge.
+// Tints are for status and information only: accent-tint for an info banner or a selected row,
+// the rating tints for a result. Tinted cards have no shadow, so they never read as raised.
 const tones: Record<Tone, string> = {
   default: "bg-surface shadow-card",
   muted: "bg-surface-sunken",
@@ -22,7 +22,7 @@ export function cardClass(tone: Tone = "default", padding: Padding = "md", class
   return `rounded-lg ${tones[tone]} ${paddings[padding]} ${className}`;
 }
 
-/** The one surface in the app: a flat white card with a hairline edge, radius-lg. Tones are for status only. */
+/** The one surface in the app: a white card on the paper page, radius-lg, shadow-1. Tones are for status only. */
 export function Card<T extends ElementType = "div">({
   as,
   tone = "default",

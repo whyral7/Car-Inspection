@@ -56,7 +56,7 @@ export function StepHeader({ step, labels, stepLabel, ...props }: HeaderProps & 
       <ol aria-label={stepLabel} className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
         {labels.map((l, i) => (
           <li key={l} aria-current={i + 1 === step ? "step" : undefined} className="flex flex-col gap-1.5">
-            <span className={`h-1.5 transition-colors [clip-path:polygon(4px_0,100%_0,calc(100%-4px)_100%,0_100%)] ${i + 1 <= step ? "bg-progress-fill" : "bg-progress-track"}`} />
+            <span className={`h-[var(--progress-height)] rounded-2xs transition-colors ${i + 1 <= step ? "bg-progress-fill" : "bg-progress-track"}`} />
             <span className={`line-clamp-2 ${i + 1 === step ? "type-caption-strong text-text" : "type-caption text-text-subtle"}`}>{l}</span>
           </li>
         ))}

@@ -264,7 +264,7 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, fuel, init
         title={t.checklist.title}
         meta={
           <>
-            <span className="type-code-strong tracking-[var(--tracking-plate)] text-text">{regNumber}</span>
+            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{regNumber}</span>
             {carTitle && ` · ${carTitle}`}
           </>
         }
@@ -281,7 +281,7 @@ export function ChecklistForm({ carId, regNumber, carTitle, finished, fuel, init
       </Card>
 
       {waiting > 0 && (
-        <p role="status" className="flex animate-rise-in items-start gap-2 rounded-md bg-surface-sunken px-4 py-3 type-body-sm text-text">
+        <p role="status" className="flex animate-rise-in items-start gap-2 rounded-md bg-accent-tint px-4 py-3 type-body-sm text-text">
           <CloudUploadIcon size={18} className="mt-px text-accent" />
           {t.checklist.waitingCount(waiting)}
         </p>
@@ -446,10 +446,10 @@ function ChecklistRow({
   const { label, hint, how } = t.checklist.items[itemKey];
   const helpId = `how-${itemKey}`;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-[var(--check-gap)]">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="type-title-sm">{label}</p>
+          <p className="[font:var(--check-name-font)]">{label}</p>
           <p className="type-caption text-check-hint">{hint}</p>
           {naReason && !item.result && <p className="type-caption-strong text-text">{t.checklist.usuallyNa[naReason]}</p>}
         </div>
@@ -469,7 +469,7 @@ function ChecklistRow({
         </div>
       </div>
       {item.helpOpen && (
-        <p id={helpId} className="animate-rise-in rounded-md bg-surface-sunken p-4 type-body-sm text-text">
+        <p id={helpId} className="animate-rise-in rounded-md bg-accent-tint p-4 type-body-sm text-text">
           {how}
         </p>
       )}

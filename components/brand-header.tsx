@@ -4,7 +4,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { Logo } from "@/components/logo";
 
 /**
- * The top of every screen (brand book, "App and PWA"): the logo with the हिंदी toggle beside
+ * The top of every screen (brand book, "App and PWA"): the small lockup with the हिंदी toggle beside
  * it, on a white bar. `children` sit to the right of the toggle (an account button, "Log in").
  * `plain` drops the bar for screens that are a single centred column (login, onboarding).
  */
@@ -25,9 +25,9 @@ export function BrandHeader({
   return (
     <header className={plain ? "pt-[env(safe-area-inset-top)]" : "sticky top-0 z-20 border-b border-border bg-surface pt-[env(safe-area-inset-top)]"}>
       <div className={`mx-auto flex min-h-14 w-full items-center gap-2 ${plain ? "" : `px-4 ${width}`}`}>
-        {/* The logo keeps its clear space: nothing sits closer than the gap, and it never shrinks. */}
+        {/* The lockup keeps its clear space: nothing sits closer than the gap, and it never shrinks. */}
         <Link href={href} aria-label={homeLabel} className="mr-auto flex min-h-11 shrink-0 items-center rounded-sm">
-          <Logo className="h-6 w-auto min-[360px]:h-7" />
+          <Logo className="h-[22px] w-auto min-[360px]:h-[26px]" />
         </Link>
         <LanguageToggle />
         {children}

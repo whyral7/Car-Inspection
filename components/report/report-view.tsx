@@ -213,9 +213,9 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
         <div className="grid gap-[var(--report-padding)] p-[var(--report-padding)]">
           <div>
             <p className="type-caption text-report-facts">{[view.dealer.logoUrl ? issuer : view.dealer.city, t.publicReport.heading].filter(Boolean).join(" · ")}</p>
-            <Title className="mt-1 type-heading-1 break-words">{view.car.title || view.car.regNumber}</Title>
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 type-body-sm text-report-facts">
-              <Plate reg={view.car.regNumber} />
+            <Title className="mt-1 type-heading-2 break-words">{view.car.title || view.car.regNumber}</Title>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 type-caption text-report-facts">
+              <Plate reg={view.car.regNumber} size="sm" />
               {view.car.facts.map((fact) => (fact.reading ? <b key={fact.text} className="type-code-strong text-text">{fact.text}</b> : <span key={fact.text}>{fact.text}</span>))}
             </div>
           </div>
@@ -282,7 +282,7 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
 
       {view.price && (
         <Section title={t.publicReport.price}>
-          <p className="type-heading-1">{view.price.rangeText}</p>
+          <p className="font-mono type-heading-2">{view.price.rangeText}</p>
           <p className="mt-1 type-body-sm text-text-muted">
             {view.price.adjusted
               ? t.publicReport.priceAdjusted(view.price.marketRangeText, view.price.adjustmentText, view.scoreText)

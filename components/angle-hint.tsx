@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Angle } from "@/lib/photos/angles";
 
 // Line drawings (240x140) of what each photo should frame. The part the dealer must capture
-// (odometer digits, warning lights, chassis plate, the right tyre) is marked over in yellow, like a mechanic's paint pen.
+// (odometer digits, warning lights, chassis plate, the right tyre) is picked out in the brand colour.
 // Decorative: the label and tip next to them carry the same information.
 
 const W = 240;
@@ -30,12 +30,7 @@ function Detail({ children }: { children: ReactNode }) {
 }
 
 function Accent({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <g className="[&_*]:[stroke-width:10] [&_*]:stroke-highlight">{children}</g>
-      <g>{children}</g>
-    </>
-  );
+  return <g className="text-accent">{children}</g>;
 }
 
 /** Draws children and their mirror image about the vertical centre line. */
