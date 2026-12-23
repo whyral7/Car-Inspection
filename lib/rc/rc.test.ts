@@ -1,10 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { normaliseFuel, normaliseTransmission } from "@/lib/cars";
 import { carDetailsSchema, isValidRegNumber } from "@/lib/validation/car";
 import { createMockProvider, isMockNotFound, mockRcDetails } from "./mock";
+import { getRcProvider } from ".";
+import { isFromRc } from "./source";
 import { cleanMakerName, mapSurepassData, toIsoDate } from "./surepass";
 
+vi.mock("server-only", () => ({}));
+
 const now = new Date("2026-10-19T06:00:00Z");
+
+describe("getRcProvider", () => {
+  it("never uses the mock on the live site", () => {
+    expect(getRcProvider({ RC_PROVIDER: "mock", VERCEL_ENV: "production" })).toBeNull();
+    expect(getRcProvider({ RC_PROVIDER: "mock", VERCEL_ENV: "preview" })?.name).toBe("mock");
+    expect(getRcProvider({ RC_PROVIDER: "mock" })?.name).toBe("mock");
+  });
+
+  it("uses a real provider only when it has a key", () => {
+    expect(getRcProvider({ RC_PROVIDER: "surepass", RC_API_KEY: "k", VERCEL_ENV: "production" })?.name).toBe("surepass");
+    expect(getRcProvider({ RC_PROVIDER: "surepass" })).toBeNull();
+    expect(getRcProvider({})).toBeNull();
+  });
+});
+
+describe("isFromRc", () => {
+  it("is true only for a real provider's data", () => {
+    expect(isFromRc({ rc_number: "MH12AB1234" })).toBe(true);
+    expect(isFromRc(mockRcDetails("MH12AB1234", now).raw)).toBe(false);
+    expect(isFromRc(null)).toBe(false);
+  });
+});
 
 describe("mock RC provider", () => {
   it("returns the same car for the same number", () => {

@@ -139,6 +139,7 @@ export async function estimatePrice(carId: string): Promise<PriceResult> {
   if (!outcome.ok) {
     if (outcome.reason === "not_enough_data") return { ok: false, error: t.report.price.errors.notEnoughData, code: "not_enough_data" };
     console.error(`[price] car=${carId} estimate failed: ${outcome.reason} ${outcome.detail}`);
+    if (outcome.reason === "unavailable") return { ok: false, error: t.report.price.errors.unavailable };
     return { ok: false, error: t.report.price.errors.failed };
   }
 
@@ -165,6 +166,7 @@ export async function estimatePrice(carId: string): Promise<PriceResult> {
 }
 
 async function logPriceUsage(admin: ReturnType<typeof createAdminClient>, profileId: string, carId: string, outcome: PriceOutcome) {
+  if (outcome.attempts.length === 0) return;
   const rows = outcome.attempts.map((a) => ({
     dealer_id: profileId,
     car_id: carId,

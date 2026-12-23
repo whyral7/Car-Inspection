@@ -6,6 +6,7 @@ import type { AngleKey } from "@/lib/photos/angles";
 import type { Locale } from "@/lib/i18n";
 import type { ScanResult } from "@/lib/obd/scan";
 import { buildRequest, parseAnalysis, type PhotoAnalysis } from "./analysis";
+import { errorDetail, isSetupError } from "./errors";
 import { buildGuidanceRequest, parseGuidance, type CarContext, type Guidance } from "./obd-guidance";
 import type { TokenUsage } from "./pricing";
 
@@ -40,6 +41,7 @@ function tokens(usage: Anthropic.Usage): TokenUsage {
 /**
  * Asks Claude for visible damage in one JPEG. If the reply isn't valid JSON in the expected shape
  * it retries once, then gives up. A refusal or an API error (after the SDK's own retries) fails at once.
+ * Throws when Claude can't be used at all (see isSetupError), so nothing is blamed on the photo.
  */
 export async function analysePhoto(angleKey: AngleKey, jpegBase64: string): Promise<AnalyseOutcome> {
   const model = serverEnv("ANTHROPIC_MODEL");
@@ -52,9 +54,9 @@ export async function analysePhoto(angleKey: AngleKey, jpegBase64: string): Prom
     try {
       response = await getClient().messages.create(buildRequest(model, angleKey, jpegBase64));
     } catch (error) {
+      if (isSetupError(error)) throw error;
       attempts.push({ ...noTokens, attempt, outcome: "api_error" });
-      const detail = error instanceof Anthropic.APIError ? `${error.status ?? "network"}: ${error.message}` : String(error);
-      return { ok: false, model, reason: "api_error", detail, rawText, attempts };
+      return { ok: false, model, reason: "api_error", detail: errorDetail(error), rawText, attempts };
     }
 
     if (response.stop_reason === "refusal") {
@@ -79,7 +81,7 @@ export type GuidanceOutcome =
   | { ok: true; model: string; guidance: Guidance; attempts: AttemptRecord[] }
   | { ok: false; model: string; reason: "invalid_json" | "refused" | "api_error"; detail: string; attempts: AttemptRecord[] };
 
-/** Fix guidance for one OBD2 scan. Same retry rules as analysePhoto: one retry on a malformed reply. */
+/** Fix guidance for one OBD2 scan. Same rules as analysePhoto: one retry on a malformed reply, and a setup error throws. */
 export async function adviseOnScan(scan: ScanResult, symptoms: string | null, car: CarContext | null, locale: Locale): Promise<GuidanceOutcome> {
   const model = serverEnv("ANTHROPIC_MODEL");
   const attempts: AttemptRecord[] = [];
@@ -89,9 +91,9 @@ export async function adviseOnScan(scan: ScanResult, symptoms: string | null, ca
     try {
       response = await getClient().messages.create(buildGuidanceRequest(model, scan, symptoms, car, locale), { timeout: OBD.guidanceTimeoutMs });
     } catch (error) {
+      if (isSetupError(error)) throw error;
       attempts.push({ ...noTokens, attempt, outcome: "api_error" });
-      const detail = error instanceof Anthropic.APIError ? `${error.status ?? "network"}: ${error.message}` : String(error);
-      return { ok: false, model, reason: "api_error", detail, attempts };
+      return { ok: false, model, reason: "api_error", detail: errorDetail(error), attempts };
     }
     if (response.stop_reason === "refusal") {
       attempts.push({ ...tokens(response.usage), attempt, outcome: "refused" });

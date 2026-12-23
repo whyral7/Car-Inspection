@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { PRICE } from "@/lib/config";
 import { serverEnv } from "@/lib/env.server";
 import { SUBMIT_TOOL_SCHEMA, submittedEstimateSchema, verifiedComparables, type SubmittedEstimate } from "@/lib/price/estimate";
+import { errorDetail, isSetupError } from "./errors";
 import type { TokenUsage } from "./pricing";
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
@@ -39,7 +40,7 @@ export type PriceAttempt = TokenUsage & { attempt: number; outcome: "ok" | "inva
 
 export type PriceOutcome =
   | { ok: true; model: string; estimate: SubmittedEstimate; attempts: PriceAttempt[] }
-  | { ok: false; model: string; reason: "not_enough_data" | "invalid" | "refused" | "api_error"; detail: string; attempts: PriceAttempt[] };
+  | { ok: false; model: string; reason: "not_enough_data" | "invalid" | "refused" | "api_error" | "unavailable"; detail: string; attempts: PriceAttempt[] };
 
 const SYSTEM = `You estimate fair used-car prices in India from current online listings.
 
@@ -133,9 +134,10 @@ export async function estimateMarketPrice(car: PriceCar): Promise<PriceOutcome> 
         ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       });
     } catch (error) {
+      // Nothing ran, so it isn't logged and doesn't use up one of the day's estimates.
+      if (isSetupError(error)) return { ok: false, model, reason: "unavailable", detail: errorDetail(error), attempts };
       attempts.push({ ...noTokens, webSearches: 0, attempt, outcome: "api_error" });
-      const detail = error instanceof Anthropic.APIError ? `${error.status ?? "network"}: ${error.message}` : String(error);
-      return { ok: false, model, reason: "api_error", detail, attempts };
+      return { ok: false, model, reason: "api_error", detail: errorDetail(error), attempts };
     }
 
     const usage = usageOf(response);

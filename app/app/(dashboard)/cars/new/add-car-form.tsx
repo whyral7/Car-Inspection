@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { CarFields, carFormValues } from "@/components/car-fields";
 import { useT } from "@/components/i18n-provider";
-import { CheckIcon, InfoIcon, PencilIcon, SearchIcon } from "@/components/icons";
+import { ArrowRightIcon, CheckIcon, InfoIcon, PencilIcon, SearchIcon } from "@/components/icons";
 import { Plate } from "@/components/plate";
 import { Button, Card, FieldMessage, FormError, LinkButton, StickyBar, TextButton, focusFirstError, inputClass, plateInputClass, useToast } from "@/components/ui";
 import { clearDraft, useFormDraft } from "@/lib/draft";
@@ -33,7 +33,8 @@ function Notice({ children }: { children: ReactNode }) {
   );
 }
 
-export function AddCarForm() {
+/** `canLookUp` is false when no RC provider is set up: the number then leads straight to the details form. */
+export function AddCarForm({ canLookUp }: { canLookUp: boolean }) {
   const t = useT();
   const [reg, setReg] = useState("");
   const [regError, setRegError] = useState<string | undefined>();
@@ -61,7 +62,7 @@ export function AddCarForm() {
 
   function onRegSubmit(e: FormEvent) {
     e.preventDefault();
-    void runLookup(false);
+    void runLookup(!canLookUp);
   }
 
   if (lookup) return <CarDetailsStep lookup={lookup} onChangeReg={() => setLookup(null)} />;
@@ -89,7 +90,7 @@ export function AddCarForm() {
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          enterKeyHint="search"
+          enterKeyHint={canLookUp ? "search" : "next"}
           // Room for pasted spaces and hyphens; they're stripped as the user types.
           maxLength={20}
           autoFocus
@@ -99,17 +100,26 @@ export function AddCarForm() {
           {regError ? <FieldMessage id={errorId} error={regError} /> : <FieldMessage hint={<span id="reg_number-hint">{t.cars.regHint}</span>} />}
         </div>
       </Card>
-      <div className="flex flex-col items-center gap-1 text-center">
-        <p className="type-body-sm text-text-muted">{t.cars.noRc}</p>
-        <TextButton onClick={() => void runLookup(true)} disabled={looking !== null}>
-          <PencilIcon size={18} />
-          {t.cars.enterManually}
-        </TextButton>
-      </div>
+      {canLookUp && (
+        <div className="flex flex-col items-center gap-1 text-center">
+          <p className="type-body-sm text-text-muted">{t.cars.noRc}</p>
+          <TextButton onClick={() => void runLookup(true)} disabled={looking !== null}>
+            <PencilIcon size={18} />
+            {t.cars.enterManually}
+          </TextButton>
+        </div>
+      )}
       <StickyBar>
-        <Button type="submit" loading={looking === "rc"} disabled={looking !== null && looking !== "rc"} icon={<SearchIcon size={20} />}>
-          {looking === "rc" ? t.cars.lookingUp : t.cars.findDetails}
-        </Button>
+        {canLookUp ? (
+          <Button type="submit" loading={looking === "rc"} disabled={looking !== null && looking !== "rc"} icon={<SearchIcon size={20} />}>
+            {looking === "rc" ? t.cars.lookingUp : t.cars.findDetails}
+          </Button>
+        ) : (
+          <Button type="submit" loading={looking !== null}>
+            {t.cars.addDetails}
+            <ArrowRightIcon size={20} />
+          </Button>
+        )}
       </StickyBar>
     </form>
   );
