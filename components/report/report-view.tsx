@@ -339,44 +339,6 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
         </Section>
       )}
 
-      {/* The maker's published figures: last, as background to what was inspected above. */}
-      {view.specs && (
-        <Section title={t.publicReport.specs.title}>
-          <p className="type-body-sm text-text-muted">{t.publicReport.specs.intro(view.specs.carText)}</p>
-          <div className="mt-4 flex flex-col gap-4">
-            {view.specs.groups.map((g) => (
-              <div key={g.key}>
-                <h3 className="type-title-sm">{g.title}</h3>
-                <Details rows={g.rows} />
-              </div>
-            ))}
-            {view.specs.features.map((f) => (
-              <div key={f.key}>
-                <h3 className="type-title-sm">{f.title}</h3>
-                <ul className="mt-2 list-disc gap-x-8 pl-5 type-body-sm text-text marker:text-text-muted sm:columns-2">
-                  {f.items.map((item) => (
-                    <li key={item} className="break-inside-avoid py-1">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 type-caption text-text-muted">{t.publicReport.specs.sourcedFrom(view.specs.sources.length, view.specs.researchedOn)}</p>
-          <ul className="mt-1 flex flex-col">
-            {view.specs.sources.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="-mx-2 flex min-h-12 flex-col justify-center rounded-sm px-2 py-1 transition-colors hover:bg-surface-sunken">
-                  <span className="block truncate type-label text-accent underline underline-offset-4">{s.title}</span>
-                  <span className="block type-caption text-text-muted">{s.host}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
       <p className="flex items-start justify-center gap-2 rounded-lg bg-surface-sunken p-4 text-center type-label">
         <InfoIcon size={18} className="mt-px text-text-muted" />
         {t.disclaimer}

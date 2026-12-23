@@ -5,9 +5,9 @@ import { getCurrentProfile } from "@/lib/profile";
 import { loadReport } from "@/lib/report/load";
 import { reportUrl } from "@/lib/report/share";
 import { buildReportView, parseHiddenSections } from "@/lib/report/view";
-import { PRICE, SPECS } from "@/lib/config";
+import { PRICE } from "@/lib/config";
 import { getT } from "@/lib/i18n.server";
-import { priceSearchesUsed, specLookupsUsed } from "@/lib/price/usage";
+import { priceSearchesUsed } from "@/lib/price/usage";
 import { appBaseUrl } from "@/lib/url";
 import { ReportManager } from "./report-manager";
 
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.report.title };
 }
 
-// The price estimate and specs lookup (server actions on this page) research the web for up to a minute or two.
+// The price estimate (a server action on this page) researches listings for up to a minute or two.
 export const maxDuration = 180;
 
 export default async function ReportPage({ params }: PageProps<"/app/cars/[id]/report">) {
@@ -30,7 +30,7 @@ export default async function ReportPage({ params }: PageProps<"/app/cars/[id]/r
   if (!loaded) notFound();
 
   const published = loaded.report?.published_at ? { slug: loaded.report.slug, url: reportUrl(await appBaseUrl(), loaded.report.slug) } : null;
-  const [searchesUsed, lookupsUsed] = await Promise.all([priceSearchesUsed(loaded.car.id), specLookupsUsed(loaded.car.id)]);
+  const searchesUsed = (await priceSearchesUsed(loaded.car.id)) ?? 0;
 
   return (
     <ReportManager
@@ -42,8 +42,7 @@ export default async function ReportPage({ params }: PageProps<"/app/cars/[id]/r
       view={buildReportView(loaded.input, [], undefined, t)}
       initialHidden={parseHiddenSections(loaded.report?.hidden_sections)}
       published={published}
-      searchesLeft={Math.max(0, PRICE.maxPerCarPerDay - (searchesUsed ?? 0))}
-      specsLeft={Math.max(0, SPECS.maxPerCarPerDay - (lookupsUsed ?? 0))}
+      searchesLeft={Math.max(0, PRICE.maxPerCarPerDay - searchesUsed)}
     />
   );
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { applyHidden, buildReportView, checkCounts, flaggedChecks, hiddenSectionsSchema, parseHiddenSections, summaryParts, type ReportInput } from "./view";
-import { carSpecsSchema } from "@/lib/specs/schema";
 
 const input = (patch: Partial<ReportInput> = {}): ReportInput => ({
   slug: "k7m2p9xa4c",
@@ -217,50 +216,5 @@ describe("price estimate", () => {
     expect(buildReportView(input()).price).toBeNull();
     expect(buildReportView(input({ price }), ["price"]).price).toBeNull();
     expect(hiddenSectionsSchema.parse(["price", "photos"])).toEqual(["photos", "price"]);
-  });
-});
-
-describe("brochure specs", () => {
-  const specs = {
-    model: "Swift",
-    variant: "VXI",
-    matched_variant: "VXI AMT",
-    year: 2019,
-    specs: carSpecsSchema.parse({
-      engine: { displacement_cc: 1197, cylinders: 4, power_text: "89 bhp @ 6000 rpm", torque_text: "113 Nm @ 4400 rpm" },
-      transmission_text: "5-speed AMT",
-      drivetrain: null,
-      mileage_text: "22.56 km/l",
-      battery_kwh: null,
-      range_text: null,
-      dimensions: { length_mm: 3845, width_mm: 1735, height_mm: null, wheelbase_mm: 2450, ground_clearance_mm: null, boot_litres: 268, fuel_tank_litres: 37, kerb_weight_kg: null },
-      seats: 5,
-      tyre_size: null,
-      airbags: 2,
-      safety_rating: null,
-      features: { safety: ["ABS with EBD"], comfort: [], infotainment: ["Android Auto"], exterior: [] },
-    }),
-    sources: [{ title: "Swift VXI AMT specs", url: "https://www.example-specs.in/maruti/swift/vxi-amt" }],
-    researched_at: "2026-10-19T06:30:00Z",
-  };
-
-  it("shows only the facts the sources stated, with units", () => {
-    const view = buildReportView(input({ specs }));
-    expect(view.specs?.carText).toBe("Swift VXI AMT (2019)");
-    const engine = view.specs?.groups.find((g) => g.key === "engine")?.rows;
-    expect(engine?.map((r) => r.label)).toEqual(["Engine", "Power", "Torque", "Gearbox", "Fuel economy (ARAI)"]);
-    expect(engine?.[0].value).toBe("1,197 cc, 4 cylinders");
-    const size = view.specs?.groups.find((g) => g.key === "size")?.rows;
-    expect(size?.find((r) => r.label === "Length")?.value).toBe("3,845 mm");
-    expect(size?.find((r) => r.label === "Boot space")?.value).toBe("268 L");
-    expect(size?.some((r) => r.label === "Height")).toBe(false);
-    expect(view.specs?.features.map((f) => f.key)).toEqual(["safety", "infotainment"]);
-    expect(view.specs?.sources[0].host).toBe("example-specs.in");
-  });
-
-  it("is null without specs and when the owner hides it", () => {
-    expect(buildReportView(input()).specs).toBeNull();
-    expect(buildReportView(input({ specs }), ["specs"]).specs).toBeNull();
-    expect(applyHidden(buildReportView(input({ specs })), ["specs"]).specs).toBeNull();
   });
 });

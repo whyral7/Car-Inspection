@@ -3,13 +3,16 @@ import Anthropic from "@anthropic-ai/sdk";
 import { PRICE } from "@/lib/config";
 import { serverEnv } from "@/lib/env.server";
 import { SUBMIT_TOOL_SCHEMA, submittedEstimateSchema, verifiedComparables, type SubmittedEstimate } from "@/lib/price/estimate";
-import { FALLBACK_MODELS, collectUrls, noTokens, usageOf } from "./research";
 import type { TokenUsage } from "./pricing";
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 type BetaMessageParam = Anthropic.Beta.Messages.BetaMessageParam;
+type BetaContentBlock = Anthropic.Beta.Messages.BetaContentBlock;
 
 const SUBMIT = "submit_price_estimate";
+
+// Server-side refusal fallback ("default" routing) is available on these models on the Claude API.
+const FALLBACK_MODELS = new Set(["claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
 
 let client: Anthropic | null = null;
 function getClient() {
@@ -64,6 +67,29 @@ function describeCar(car: PriceCar) {
     `City: ${car.city ?? "not given"}`,
   ];
   return `Estimate the current market price range for this used car.\n\n${lines.filter(Boolean).join("\n")}`;
+}
+
+const noTokens: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+
+function usageOf(response: BetaMessage): TokenUsage & { webSearches: number } {
+  const u = response.usage;
+  return {
+    input_tokens: u.input_tokens,
+    output_tokens: u.output_tokens,
+    cache_creation_input_tokens: u.cache_creation_input_tokens ?? 0,
+    cache_read_input_tokens: u.cache_read_input_tokens ?? 0,
+    webSearches: u.server_tool_use?.web_search_requests ?? 0,
+  };
+}
+
+const URL_RE = /https?:\/\/[^\s"'<>\\)\]]+/g;
+
+/** Every URL that came back from the web tools (search results, or code that filtered them). */
+function collectUrls(blocks: readonly BetaContentBlock[], into: Set<string>) {
+  for (const block of blocks) {
+    if (block.type === "tool_use" || block.type === "text" || block.type === "thinking") continue;
+    for (const url of JSON.stringify(block).match(URL_RE) ?? []) into.add(url);
+  }
 }
 
 /**

@@ -4,19 +4,16 @@ import { after } from "next/server";
 import { z } from "zod";
 import { estimateMarketPrice, type PriceOutcome } from "@/lib/ai/price";
 import { estimateCostUsd, webSearchCostUsd } from "@/lib/ai/pricing";
-import { lookUpCarSpecs, type SpecsOutcome } from "@/lib/ai/specs";
 import { isFuel, isTransmission } from "@/lib/cars";
 import { missingNotes } from "@/lib/checklist";
-import { PRICE, SPECS } from "@/lib/config";
-import { specKey, type CarSpecs } from "@/lib/specs/schema";
-import { en } from "@/lib/strings";
+import { PRICE } from "@/lib/config";
 import { getCurrentProfile } from "@/lib/profile";
 import { ensureReportPdf } from "@/lib/report/pdf-store";
 import { generateSlug } from "@/lib/report/slug";
 import { hiddenSectionsSchema } from "@/lib/report/view";
 import { conditionScore } from "@/lib/score";
 import { getT } from "@/lib/i18n.server";
-import { priceSearchesUsed, specLookupsUsed } from "@/lib/price/usage";
+import { priceSearchesUsed } from "@/lib/price/usage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appBaseUrl } from "@/lib/url";
 
@@ -187,94 +184,4 @@ async function logPriceUsage(admin: ReturnType<typeof createAdminClient>, profil
   console.info(`[price] car=${carId} model=${outcome.model} result=${outcome.ok ? "ok" : outcome.reason} calls=${rows.length} searches=${searches} cost=$${usd.toFixed(4)}`);
   const { error } = await admin.from("ai_usage").insert(rows);
   if (error) console.error("[price] couldn't log usage", error);
-}
-
-export type SpecsResult = { ok: true; shared: boolean } | { ok: false; error: string; code?: "needs_details" | "limit" | "not_found" };
-
-/**
- * Looks up the brochure specs for the car's make, model, variant and year (Claude with live web search
- * and fetch, about a minute) and stores them for that variant, so every car of the same variant shares
- * one lookup. Specs already stored are reused unless `again` is set. Free for the user, capped at
- * SPECS.maxPerCarPerDay lookups per car.
- */
-export async function lookUpSpecs(carId: string, again = false): Promise<SpecsResult> {
-  const t = await getT();
-  if (!z.uuid().safeParse(carId).success || typeof again !== "boolean") return { ok: false, error: t.common.somethingWrong };
-
-  const { supabase, profile } = await getCurrentProfile();
-  // Read as the user, so RLS limits it to their own car.
-  const { data: car, error: carError } = await supabase.from("cars").select("id, make, model, variant, year, fuel, transmission").eq("id", carId).maybeSingle();
-  if (carError) return { ok: false, error: t.report.specs.errors.failed };
-  if (!car) return { ok: false, error: t.common.somethingWrong };
-  if (!car.make || !car.model || !car.year) return { ok: false, error: t.report.specs.errors.needsDetails, code: "needs_details" };
-
-  const details = { make: car.make, model: car.model, variant: car.variant, year: car.year, fuel: car.fuel, transmission: car.transmission };
-  const key = specKey(details);
-  const admin = createAdminClient();
-  if (!again) {
-    const { data: stored, error } = await admin.from("car_specs").select("spec_key").eq("spec_key", key).maybeSingle();
-    if (error) return { ok: false, error: t.report.specs.errors.failed };
-    if (stored) return { ok: true, shared: true };
-  }
-
-  const used = await specLookupsUsed(carId);
-  if (used === null) return { ok: false, error: t.report.specs.errors.failed };
-  if (used >= SPECS.maxPerCarPerDay) return { ok: false, error: t.report.specs.errors.limit(SPECS.maxPerCarPerDay), code: "limit" };
-
-  // The research prompt is English whatever the screen language.
-  const outcome = await lookUpCarSpecs({
-    ...details,
-    fuel: car.fuel ? (isFuel(car.fuel) ? en.cars.fuels[car.fuel] : car.fuel) : null,
-    transmission: car.transmission ? (isTransmission(car.transmission) ? en.cars.transmissions[car.transmission] : car.transmission) : null,
-  });
-  await logSpecsUsage(admin, profile.id, carId, outcome);
-
-  if (!outcome.ok) {
-    if (outcome.reason === "not_found") return { ok: false, error: t.report.specs.errors.notFound, code: "not_found" };
-    console.error(`[specs] car=${carId} lookup failed: ${outcome.reason} ${outcome.detail}`);
-    return { ok: false, error: t.report.specs.errors.failed };
-  }
-
-  const { matched_variant, sources, engine, transmission_text, drivetrain, mileage_text, battery_kwh, range_text, dimensions, seats, tyre_size, airbags, safety_rating, features } = outcome.specs;
-  const specs = { engine, transmission_text, drivetrain, mileage_text, battery_kwh, range_text, dimensions, seats, tyre_size, airbags, safety_rating, features } satisfies CarSpecs;
-  const { error } = await admin.from("car_specs").upsert({
-    spec_key: key,
-    ...details,
-    matched_variant,
-    specs,
-    sources,
-    model_id: outcome.model,
-    researched_at: new Date().toISOString(),
-  });
-  if (error) {
-    console.error(`[specs] car=${carId} could not save specs`, error);
-    return { ok: false, error: t.report.specs.errors.failed };
-  }
-
-  // Published reports of every car with this variant read the new specs at once; refresh this one's PDF.
-  const { data: report } = await supabase.from("reports").select("published_at").eq("car_id", carId).maybeSingle();
-  if (report?.published_at) await prebuildPdf(carId);
-  return { ok: true, shared: false };
-}
-
-async function logSpecsUsage(admin: ReturnType<typeof createAdminClient>, profileId: string, carId: string, outcome: SpecsOutcome) {
-  const rows = outcome.attempts.map((a) => ({
-    dealer_id: profileId,
-    car_id: carId,
-    purpose: "specs_lookup" as const,
-    model: outcome.model,
-    attempt: a.attempt,
-    outcome: a.outcome,
-    input_tokens: a.input_tokens,
-    output_tokens: a.output_tokens,
-    cache_creation_input_tokens: a.cache_creation_input_tokens,
-    cache_read_input_tokens: a.cache_read_input_tokens,
-    web_search_requests: a.webSearches,
-    cost_usd: (estimateCostUsd(outcome.model, a) ?? 0) + webSearchCostUsd(a.webSearches),
-  }));
-  const usd = rows.reduce((n, r) => n + r.cost_usd, 0);
-  const searches = rows.reduce((n, r) => n + r.web_search_requests, 0);
-  console.info(`[specs] car=${carId} model=${outcome.model} result=${outcome.ok ? "ok" : outcome.reason} calls=${rows.length} searches=${searches} cost=$${usd.toFixed(4)}`);
-  const { error } = await admin.from("ai_usage").insert(rows);
-  if (error) console.error("[specs] couldn't log usage", error);
 }
