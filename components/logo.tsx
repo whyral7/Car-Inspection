@@ -1,41 +1,34 @@
+import { MARK, MARK_SMALL, WORD } from "@/lib/brand/artwork";
 import { APP_NAME } from "@/lib/config";
 
-// The Treadmark logo, always from the supplied artwork (brand book, section 2): never retyped, boxed,
-// recoloured or stretched. `small` is the plain-ring lockup for app headers and anywhere the symbol is
-// under 64px; `mark` is the symbol alone. The files in /brand/web are light copies of the supplied artwork
-// (brand/scripts/optimise-logos.py: same outline, about 3 KB each instead of 22 KB).
-// It switches to the reverse colourway on dark grounds by itself.
+// The Treadmark logo, drawn from the brand outlines (lib/brand/artwork.ts, written by
+// brand/scripts/build-logo.py): never retyped, recoloured or stretched. The tracks keep their pigments; the
+// outer one and the word follow the ground (light, dark or data-theme="lime").
 
-const FILES = {
-  small: { color: "/brand/web/treadmark-lockup-small-color.svg", reverse: "/brand/web/treadmark-lockup-small-reverse.svg", ratio: 910.4 / 187 },
-  horizontal: { color: "/brand/web/treadmark-lockup-horizontal-color.svg", reverse: "/brand/web/treadmark-lockup-horizontal-reverse.svg", ratio: 910.4 / 187 },
-  mark: { color: "/brand/web/treadmark-mark-small-color.svg", reverse: "/brand/web/treadmark-mark-small-reverse.svg", ratio: 1 },
-} as const;
+const SMALL_BELOW = 20;
+const THREE = ["fill-art-1", "fill-art-2", "fill-art-3"];
+const TWO = ["fill-art-2", "fill-art-3"];
 
 export function Logo({
-  variant = "small",
-  reverse = false,
-  height = 26,
+  variant = "lockup",
+  height = 28,
   className = "",
 }: {
-  variant?: keyof typeof FILES;
-  /** Force the reverse colourway. Without it the logo follows the theme: colour on light, reverse on dark. */
-  reverse?: boolean;
-  /** Pixels. The small lockup must stay at least 72px wide (about 15px tall); the header uses 26px. */
+  /** `mark` is the three tracks alone. */
+  variant?: "lockup" | "mark";
+  /** Pixels. Under 20px the mark takes the more open two-track cut. */
   height?: number;
   className?: string;
 }) {
-  const file = FILES[variant];
-  const size = { width: Math.round(height * file.ratio), height };
-  /* eslint-disable @next/next/no-img-element -- small static SVGs; next/image adds nothing here */
-  if (reverse) return <img src={file.reverse} alt={APP_NAME} {...size} className={`block shrink-0 ${className}`} />;
-  // Both colourways are in the page and the theme shows one (tm-logo-* in app/globals.css). The hidden one
-  // is lazy, so it is never downloaded.
+  const small = variant === "mark" && height < SMALL_BELOW;
+  const mark = small ? MARK_SMALL : MARK;
+  const width = variant === "mark" ? mark.width : WORD.x + WORD.width;
   return (
-    <>
-      <img src={file.color} alt={APP_NAME} {...size} className={`tm-logo-light shrink-0 ${className}`} />
-      <img src={file.reverse} alt={APP_NAME} {...size} loading="lazy" className={`tm-logo-dark shrink-0 ${className}`} />
-    </>
+    <svg role="img" aria-label={APP_NAME} viewBox={`0 0 ${width} 100`} width={Math.round((height * width) / 100)} height={height} className={`block shrink-0 ${className}`}>
+      {mark.tracks.map((d, i) => (
+        <path key={d} d={d} className={(small ? TWO : THREE)[i]} />
+      ))}
+      {variant === "lockup" && <path className="fill-text" transform={`translate(${WORD.x} ${WORD.baseline})`} d={WORD.d} />}
+    </svg>
   );
-  /* eslint-enable @next/next/no-img-element */
 }

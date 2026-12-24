@@ -17,6 +17,7 @@ import { CHECKLIST_KEYS } from "@/lib/checklist";
 import { inspectionState, type InspectionStep } from "@/lib/inspection";
 import { ANGLE_KEYS, REQUIRED_ANGLE_COUNT } from "@/lib/photos/angles";
 import { getCurrentProfile } from "@/lib/profile";
+import { isFromRc } from "@/lib/rc/source";
 import { formatScore } from "@/lib/score";
 
 const getCar = cache(async (id: string) => {
@@ -114,7 +115,7 @@ export default async function CarPage({ params }: PageProps<"/app/cars/[id]">) {
         </div>
         <div className="flex flex-col gap-1">
           <h1 className="type-heading-1 break-words">{carTitle(car) || car.reg_number}</h1>
-          <p className="type-body-sm text-text-muted">{car.rc_raw ? t.car.fromRc : t.car.enteredManually}</p>
+          <p className="type-body-sm text-text-muted">{isFromRc(car.rc_raw) ? t.car.fromRc : t.car.enteredManually}</p>
         </div>
       </header>
 

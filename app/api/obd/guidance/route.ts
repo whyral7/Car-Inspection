@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { adviseOnScan, type GuidanceOutcome } from "@/lib/ai/claude";
+import { errorDetail } from "@/lib/ai/errors";
 import type { Guidance } from "@/lib/ai/obd-guidance";
 import { estimateCostUsd } from "@/lib/ai/pricing";
 import { OBD } from "@/lib/config";
@@ -48,8 +49,8 @@ export async function POST(request: Request) {
   try {
     outcome = await adviseOnScan(scan, symptoms, car, await getLocale());
   } catch (e) {
-    // Only reached for setup problems such as a missing ANTHROPIC_API_KEY or ANTHROPIC_MODEL.
-    console.error("[obd] guidance not attempted", e);
+    // Setup problems only: a missing or rejected ANTHROPIC_API_KEY, an unknown ANTHROPIC_MODEL, or no credit left.
+    console.error("[obd] guidance unavailable", errorDetail(e));
     return reply(503, { error: "unavailable" });
   }
 

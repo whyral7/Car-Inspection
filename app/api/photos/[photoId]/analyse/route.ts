@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { analysePhoto, type AnalyseOutcome } from "@/lib/ai/claude";
+import { errorDetail } from "@/lib/ai/errors";
 import { estimateCostUsd } from "@/lib/ai/pricing";
 import { AI, STORAGE_BUCKETS } from "@/lib/config";
 import { isAngleKey } from "@/lib/photos/angles";
@@ -66,8 +67,9 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/photos/[ph
   try {
     outcome = await analysePhoto(angleKey, jpegBase64);
   } catch (e) {
-    // Only reached for setup problems such as a missing ANTHROPIC_API_KEY or ANTHROPIC_MODEL.
-    console.error("[ai] analysis not attempted", e);
+    // Setup problems only: a missing or rejected ANTHROPIC_API_KEY, an unknown ANTHROPIC_MODEL, or no credit left.
+    // The photo stays "pending", so it's checked once that's fixed. The screen reads 503 as "checks are off".
+    console.error("[ai] analysis unavailable", errorDetail(e));
     return error(503, "AI analysis isn't set up");
   }
 

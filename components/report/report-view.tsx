@@ -174,7 +174,7 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
 
       {flags.length > 0 && (
         <section aria-labelledby="flags-title" className="flex flex-col gap-2">
-          <h2 id="flags-title" className="caps type-overline text-text-muted">
+          <h2 id="flags-title" className="type-overline text-text-muted">
             {t.publicReport.flagsTitle(flags.length)}
           </h2>
           {flags.map((flag) => {
@@ -187,7 +187,7 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
                 photo={
                   photo && (
                     // eslint-disable-next-line @next/next/no-img-element -- signed URL of the small copy, not optimisable
-                    <img src={photo.thumbUrl} alt={photo.label} width={56} height={56} loading="lazy" decoding="async" className="size-14 shrink-0 rounded-md bg-photo-fallback object-cover" />
+                    <img src={photo.thumbUrl} alt={photo.label} width={56} height={56} loading="lazy" decoding="async" className="size-14 shrink-0 rounded-sm bg-photo-fallback object-cover" />
                   )
                 }
               >
@@ -213,9 +213,9 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
         <div className="grid gap-[var(--report-padding)] p-[var(--report-padding)]">
           <div>
             <p className="type-caption text-report-facts">{[view.dealer.logoUrl ? issuer : view.dealer.city, t.publicReport.heading].filter(Boolean).join(" · ")}</p>
-            <Title className="mt-1 type-heading-2 break-words">{view.car.title || view.car.regNumber}</Title>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 type-caption text-report-facts">
-              <Plate reg={view.car.regNumber} size="sm" />
+            <Title className="mt-1 type-heading-1 break-words">{view.car.title || view.car.regNumber}</Title>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 type-body-sm text-report-facts">
+              <Plate reg={view.car.regNumber} />
               {view.car.facts.map((fact) => (fact.reading ? <b key={fact.text} className="type-code-strong text-text">{fact.text}</b> : <span key={fact.text}>{fact.text}</span>))}
             </div>
           </div>
@@ -282,7 +282,7 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
 
       {view.price && (
         <Section title={t.publicReport.price}>
-          <p className="font-mono type-heading-2">{view.price.rangeText}</p>
+          <p className="type-heading-1">{view.price.rangeText}</p>
           <p className="mt-1 type-body-sm text-text-muted">
             {view.price.adjusted
               ? t.publicReport.priceAdjusted(view.price.marketRangeText, view.price.adjustmentText, view.scoreText)

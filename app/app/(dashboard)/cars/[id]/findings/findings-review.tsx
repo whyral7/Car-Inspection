@@ -81,6 +81,8 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [continuing, setContinuing] = useState(false);
+  // The server can't reach the AI at all (key or billing): say so once instead of failing every photo.
+  const [aiOff, setAiOff] = useState(false);
   const router = useRouter();
   const toast = useToast();
   const started = useRef(false);
@@ -92,10 +94,22 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
   async function analyse(ids: string[]) {
     if (ids.length === 0) return;
     setPhotos((ps) => ps.map((p) => (ids.includes(p.id) ? { ...p, run: "queued", limitReached: false } : p)));
+    setAiOff(false);
+    let off = false;
     await runWithConcurrency(ids, AI.concurrency, async (photoId) => {
+      if (off) {
+        patchPhoto(photoId, { run: undefined });
+        return;
+      }
       patchPhoto(photoId, { run: "running" });
       try {
         const res = await fetch(`/api/photos/${photoId}/analyse`, { method: "POST", signal: AbortSignal.timeout(200_000) });
+        if (res.status === 503) {
+          off = true;
+          setAiOff(true);
+          patchPhoto(photoId, { run: undefined });
+          return;
+        }
         if (!res.ok) throw new Error(`Analysis failed with ${res.status}`);
         const data = (await res.json()) as AnalyseResponse;
         // "pending" here means the photo was retaken while we waited; let the dealer run it again.
@@ -231,16 +245,18 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
   const generalFindings = findings.filter((f) => !f.photo_id || !photoIds.has(f.photo_id));
   const toReview = findings.filter((f) => !f.accepted);
   const active = photos.filter((p) => p.run === "queued" || p.run === "running").length;
-  const failed = photos.filter((p) => p.run === "error" || (!p.run && p.aiStatus === "failed"));
+  const failed = photos.filter((p) => p.run === "error" || (!p.run && !aiOff && p.aiStatus === "failed"));
   const odometerPhoto = photos.find((p) => p.angleKey === "odometer");
 
   // Photos that need the user first; quiet ones (no damage, or still being checked) fold away.
   const findingsOf = (photo: PhotoState) => findings.filter((f) => f.photo_id === photo.id);
+  const unchecked = aiOff ? photos.filter((p) => !p.run && (p.aiStatus === "pending" || p.aiStatus === "failed") && !p.limitReached && !findings.some((f) => f.photo_id === p.id)) : [];
   const needsAttention = (photo: PhotoState) =>
-    findingsOf(photo).some((f) => !f.accepted) || photo.run === "error" || photo.limitReached || (!photo.run && (photo.aiStatus === "failed" || photo.aiStatus === "unclear"));
+    !unchecked.includes(photo) && (
+    findingsOf(photo).some((f) => !f.accepted) || photo.run === "error" || photo.limitReached || (!photo.run && ((photo.aiStatus === "failed" && !aiOff) || photo.aiStatus === "unclear")));
   const attention = photos.filter(needsAttention);
   const withNotes = photos.filter((p) => !needsAttention(p) && findingsOf(p).length > 0);
-  const quiet = photos.filter((p) => !needsAttention(p) && findingsOf(p).length === 0);
+  const quiet = photos.filter((p) => !needsAttention(p) && !unchecked.includes(p) && findingsOf(p).length === 0);
 
   const groupProps = {
     carId,
@@ -249,7 +265,7 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
     onAccept: (id: string, accepted: boolean) => void setAccepted([id], accepted),
     onDelete: remove,
   };
-  const photoGroup = (photo: PhotoState) => <PhotoGroup key={photo.id} photo={photo} findings={findingsOf(photo)} onRetry={() => void analyse([photo.id])} {...groupProps} />;
+  const photoGroup = (photo: PhotoState) => <PhotoGroup key={photo.id} photo={photo} aiOff={aiOff} findings={findingsOf(photo)} onRetry={() => void analyse([photo.id])} {...groupProps} />;
   const checklistHref = `/app/cars/${carId}/checklist`;
 
   // The add/edit sheet: "new:<photo id | general>" or a finding id.
@@ -268,11 +284,11 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
         title={t.findings.title}
         meta={
           <>
-            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{regNumber}</span>
+            <span className="type-code-strong tracking-[var(--tracking-plate)] text-text">{regNumber}</span>
             {carTitle && ` · ${carTitle}`}
           </>
         }
-        description={t.findings.subtitle}
+        description={aiOff ? t.findings.subtitleManual : t.findings.subtitle}
       />
 
       {photos.length === 0 ? (
@@ -281,11 +297,21 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
             {t.findings.takePhotos}
           </LinkButton>
         </EmptyState>
+      ) : aiOff && active === 0 ? (
+        <Card as="section" aria-live="polite" className="flex flex-col items-start gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="type-title-sm">{t.findings.aiOff.title}</p>
+            <p className="type-body-sm text-text-muted">{t.findings.aiOff.body}</p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => void analyse(photos.filter((p) => p.aiStatus === "pending" || p.aiStatus === "failed").map((p) => p.id))} icon={<RefreshIcon size={18} />}>
+            {t.findings.aiOff.retry}
+          </Button>
+        </Card>
       ) : (
         <AnalysisProgress total={photos.length} active={active} failed={failed.length} onRetry={() => void analyse(failed.map((p) => p.id))} />
       )}
 
-      <OdometerCard carId={carId} initialKm={odometerKm} photo={odometerPhoto} />
+      <OdometerCard carId={carId} initialKm={odometerKm} photo={odometerPhoto} aiOff={aiOff} />
 
       <div aria-live="polite">{error && <FormError message={error} />}</div>
 
@@ -295,6 +321,15 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
             {t.findings.sections.attention(attention.length)}
           </h2>
           {attention.map(photoGroup)}
+        </section>
+      )}
+
+      {unchecked.length > 0 && (
+        <section aria-labelledby="unchecked" className="flex flex-col gap-4">
+          <h2 id="unchecked" className="px-1 type-heading-2">
+            {t.findings.sections.unchecked(unchecked.length)}
+          </h2>
+          {unchecked.map(photoGroup)}
         </section>
       )}
 
@@ -370,8 +405,8 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
         ) : (
           <>
             <p className={`flex items-center justify-center gap-2 type-label ${failed.length ? "text-fail" : "text-text"}`}>
-              {!failed.length && <CheckIcon size={16} />}
-              {failed.length ? t.findings.someFailed(failed.length) : t.findings.allReviewed}
+              {!failed.length && !aiOff && <CheckIcon size={16} />}
+              {failed.length ? t.findings.someFailed(failed.length) : aiOff ? t.findings.aiOff.bar(findings.length) : t.findings.allReviewed}
             </p>
             <LinkButton href={checklistHref}>
               {t.findings.continue}
@@ -420,7 +455,7 @@ function AnalysisProgress({ total, active, failed, onRetry }: { total: number; a
   );
 }
 
-function OdometerCard({ carId, initialKm, photo }: { carId: string; initialKm: number | null; photo: PhotoState | undefined }) {
+function OdometerCard({ carId, initialKm, photo, aiOff }: { carId: string; initialKm: number | null; photo: PhotoState | undefined; aiOff: boolean }) {
   const t = useT();
   const [confirmed, setConfirmed] = useState<number | null>(initialKm);
   const [changing, setChanging] = useState(false);
@@ -429,7 +464,7 @@ function OdometerCard({ carId, initialKm, photo }: { carId: string; initialKm: n
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const checking = photo && (photo.aiStatus === "pending" || photo.run === "queued" || photo.run === "running");
+  const checking = photo && ((photo.aiStatus === "pending" && !aiOff) || photo.run === "queued" || photo.run === "running");
   const detected = photo?.odometerKm ?? null;
   const value = typed ?? (changing && confirmed !== null ? String(confirmed) : detected !== null ? String(detected) : "");
 
@@ -474,7 +509,9 @@ function OdometerCard({ carId, initialKm, photo }: { carId: string; initialKm: n
       ? t.findings.odometer.waiting
       : detected !== null
         ? t.findings.odometer.detected(kmFormat.format(detected))
-        : t.findings.odometer.notDetected;
+        : aiOff
+          ? t.findings.odometer.enter
+          : t.findings.odometer.notDetected;
 
   return (
     <form onSubmit={onSubmit} className={`${cardClass()} flex flex-col gap-4`} noValidate>
@@ -520,7 +557,7 @@ type GroupActions = {
   onDelete: (id: string) => void;
 };
 
-function PhotoGroup({ photo, findings, onRetry, ...actions }: { photo: PhotoState; findings: FindingRow[]; onRetry: () => void } & GroupActions) {
+function PhotoGroup({ photo, aiOff, findings, onRetry, ...actions }: { photo: PhotoState; aiOff: boolean; findings: FindingRow[]; onRetry: () => void } & GroupActions) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const { label } = t.photos.angles[photo.angleKey];
@@ -549,15 +586,16 @@ function PhotoGroup({ photo, findings, onRetry, ...actions }: { photo: PhotoStat
           </button>
         )
       }
-      status={<PhotoStatus photo={photo} findingCount={findings.length} carId={actions.carId} onRetry={onRetry} />}
+      status={<PhotoStatus photo={photo} aiOff={aiOff} findingCount={findings.length} carId={actions.carId} onRetry={onRetry} />}
       {...actions}
     />
   );
 }
 
-function PhotoStatus({ photo, findingCount, carId, onRetry }: { photo: PhotoState; findingCount: number; carId: string; onRetry: () => void }) {
+function PhotoStatus({ photo, aiOff, findingCount, carId, onRetry }: { photo: PhotoState; aiOff: boolean; findingCount: number; carId: string; onRetry: () => void }) {
   const t = useT();
   const s = t.findings.photoStatus;
+  if (aiOff && !photo.run && (photo.aiStatus === "pending" || photo.aiStatus === "failed")) return <p className="type-body-sm text-text-muted">{s.off}</p>;
   if (photo.run === "queued" || (!photo.run && photo.aiStatus === "pending")) return <p className="type-body-sm text-text-muted">{s.queued}</p>;
   if (photo.run === "running")
     return (
@@ -656,8 +694,8 @@ function Group({
 
 function FindingCard({ finding, onAccept, onEdit, onDelete }: { finding: FindingRow; onAccept: (accepted: boolean) => void; onEdit: () => void; onDelete: () => void }) {
   const t = useT();
-  // Edit and Delete are compact (icon over a short label) so the row fits a 360px screen in any language.
-  const compact = "min-h-12 w-16 shrink-0 flex-col !gap-0.5 !px-1 !type-caption";
+  // Edit and Delete are round icon buttons so the row fits a 360px screen in any language.
+  const compact = "size-11 shrink-0 !p-0"; // round icon buttons, named for screen readers
 
   return (
     <article
@@ -693,12 +731,10 @@ function FindingCard({ finding, onAccept, onEdit, onDelete }: { finding: Finding
           </Button>
         )}
         <Button variant="secondary" size="sm" onClick={onEdit} className={compact} aria-label={`${t.findings.edit}: ${t.findings.types[finding.type]}`}>
-          <PencilIcon size={16} />
-          {t.findings.edit}
+          <PencilIcon size={18} />
         </Button>
         <Button variant="danger" size="sm" onClick={onDelete} className={compact} aria-label={`${t.findings.delete}: ${t.findings.types[finding.type]}`}>
-          <TrashIcon size={16} />
-          {t.findings.delete}
+          <TrashIcon size={18} />
         </Button>
       </div>
     </article>

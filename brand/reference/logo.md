@@ -1,59 +1,39 @@
 # Logo
 
-The logo has two parts: the symbol (a tyre ring in ink with 24 slanted tread grooves, and an olive-khaki tick breaking out through its top right) and the wordmark (TREADMARK in Martel Sans ExtraBold capitals, tracked +7%, outlined). Never retype the wordmark; always use the files.
+One tick, cut into three tyre tracks. Beside it, TREADMARK in Geist 500 capitals, spaced. Drawn by `brand/scripts/build-logo.py`; files in `brand/logos`; in the app use `components/logo.tsx`. Never retype it.
 
 ## Construction
 
-| Element | Rule |
+| Part | Rule |
 | --- | --- |
-| Ring stroke | Equal to the letter stem (23.2% of cap height) |
-| Tick stroke | Equal to the stem: ring, tick and letters share one weight (the tread already takes some weight out of the ring) |
-| Tick angle | 49.4°, parallel to the arm of the K |
-| Ring size | 1.75 cap heights, centred on the capitals |
-| Tick position | Lowered so the whole symbol's centre of mass sits on the ring's centre |
-| Break | Half a stem of clear space either side of the tick |
-| Tread | 24 slanted grooves cut in from the outer edge, turned so the grooves either side of the break sit the same distance from it |
-| Symbol to word | 0.40 cap height |
+| Arms | Both at 45 degrees, so the tick is square to the page |
+| Turn | The three tracks share one centre, so the gaps are equal all the way round |
+| Track and gap | 9 to 3.2; the inner turn's radius equals the gap |
+| Ends | All cut square, on one line at each end |
+| Word | Capitals half the mark's height, centred on it, a third of its height away, spaced 0.21em |
 
 ## Versions
 
-| Version | Use it for |
+| File | Use it for |
 | --- | --- |
-| Horizontal lockup | Default. Website, report header, documents, decks. |
-| Small lockup | The same, with a plain ring (no tread), for anything where the symbol is under 64px or 18 mm tall: app header, email signature, social posts seen on a phone. |
-| Tagline lockup | With "Every car, properly checked." under the wordmark, for marketing. |
-| Hindi lockup | With "हर गाड़ी की पक्की जाँच" under the wordmark, for Hindi marketing. The wordmark stays Latin. |
-| Stacked lockup | Square spaces: splash screen, stickers, the back of a business card. |
-| Symbol | App icon, profile pictures, watermark on report photos. Use the small symbol under 64px. |
-| Certificate seal | Reports, certificates and windscreen stickers only. Olive, or ink for black-and-white print. |
+| `lockup-on-light`, `lockup-on-dark` | Default: header, documents, link previews. On dark the outer track is limewash |
+| `lockup-stacked-*` | Square spaces: splash, stickers, the back of a card |
+| `mark`, `mark-on-dark` | Beside the name when it is already in text; profile pictures |
+| `mark-small` | Under 20px: two tracks, wider apart (the favicon) |
+| `*-mono-ink`, `*-mono-white` | One-colour print, stamps, engraving, over a photograph |
 
-Colourways: `color` (ink ring and word, olive tick, on light grounds), `reverse` (white ring and word, olive-light tick, on `brand-night`), `olive` (all-olive symbol, ink word: the single-ink stamp), `mono-ink` and `mono-white`.
+## Rules
 
-## Clear space
-
-Keep empty space around the logo equal to one cap height of the wordmark. Nothing enters it, including photo edges and the edge of the screen or page.
-
-## Minimum size
-
-- Horizontal lockup: 120px wide on screen, 35 mm in print.
-- Small lockup: 72px wide, 20 mm in print. Below that, use the small symbol alone.
-- Favicons and app icons at 48px and below use the plain ring automatically.
-
-## Colour rules
-
-- On light grounds use `color`; on `brand-night` or any dark photo use `reverse`.
-- Black-and-white printing and photocopies: always `mono-ink`. Olive and ink are 2.8:1 apart, better than before but still faint in greyscale.
-- Never put the olive tick on a dark ground; that is what the olive-light `reverse` is for.
-- On busy photos, set the logo on a solid paper or night panel, or move it off the photo.
-
-## Do not
-
-- Recolour the ring or tick separately, swap their colours, or put sandstone in the logo.
-- Stretch, skew, rotate, outline, add a shadow or glow, or put the logo in a box.
-- Re-space the letters, rebuild the lockup with different spacing, or put the symbol on the right.
-- Notch the ring like a gear, or straighten the tread grooves.
-- Write the name in Devanagari. "ट्रेडमार्क" reads as the Hindi word for "trademark", so Hindi materials keep the Latin wordmark with the Hindi tagline.
+- Clear space: the height of the capitals on every side.
+- Smallest size: lockup 22px tall, mark 20px (small cut below that).
+- The tracks are always ochre, terracotta, indigo from the inside out. Never recolour, reorder, outline, shadow, tilt or box them.
+- Never write the name in Devanagari: "ट्रेडमार्क" is the Hindi word for "trademark". Hindi material keeps the Latin wordmark.
+- The mark is not a seal. A user ran the inspection, so nothing may look as if Treadmark certified the car.
 
 ## App icon
 
-Olive Khaki tile, the symbol in paper. Rounded corners are added by the platform; the `icon-*.png` "any" files carry a 22.5% corner radius for places that do not round. Maskable and Play Store icons are full-bleed, with the symbol inside the safe zone. The monochrome icon is for Android themed icons.
+The three tracks on limewash, corner radius 23% where the platform doesn't round. Built by `brand/scripts/build-icons.mjs`, with the favicon, Android icons, splash screens and store images.
+
+## The painting
+
+The same tracks at wall size (`WALL` in `lib/brand/artwork.ts`, `components/tracks.tsx`). It runs off an edge, usually the top right. One per screen: the landing hero and closing block, empty and "not found" screens, link preview, store graphic. Never on a report's findings, a form, or behind words.

@@ -101,7 +101,7 @@ The other keys are for later phases and can stay empty for now.
 
 | `RC_PROVIDER` | Behaviour |
 |---|---|
-| `mock` | Fake but realistic details, the same car every time for the same number. Numbers with **ZZ** as the letters (`MH12ZZ1234`, `22BH1234ZZ`) act as "not on record" so you can try the manual form. |
+| `mock` | Fake but realistic details, the same car every time for the same number. Ignored on the live site (`VERCEL_ENV=production`), which asks for the details instead, so a real report never carries made-up RC data. Numbers with **ZZ** as the letters (`MH12ZZ1234`, `22BH1234ZZ`) act as "not on record" so you can try the manual form. |
 | `surepass` | Calls Surepass RC Full with `RC_API_KEY`. Stub: verify the field mapping in `lib/rc/surepass.ts` against a sandbox response before going live. No key means manual entry. |
 | empty / `other` | Lookups off; the dealer types the details in. |
 
@@ -256,7 +256,7 @@ Chrome only offers **Install app** on HTTPS (or `localhost`), and the service wo
 | `RAZORPAY_KEY_ID` | Razorpay **Account & Settings → API keys** (`rzp_test_…` first, `rzp_live_…` later) |
 | `RAZORPAY_KEY_SECRET` | from the same screen |
 | `RAZORPAY_WEBHOOK_SECRET` | the secret you type when creating the webhook (step 4) |
-| `RC_PROVIDER` | `mock` until you have an RC provider, then e.g. `surepass` |
+| `RC_PROVIDER` | leave empty until you have an RC provider, then e.g. `surepass` (`mock` works on preview deployments only) |
 | `RC_API_KEY` | your RC provider key (any placeholder while `mock`) |
 | `NEXT_PUBLIC_APP_URL` | your public URL, e.g. `https://treadmark.in` (no trailing slash) |
 

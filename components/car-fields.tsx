@@ -121,7 +121,7 @@ export function CarFields({ values, errors }: { values: CarFormValues; errors: P
           <Field label={t.cars.owners} name="owners" inputMode="numeric" pattern="[0-9]*" maxLength={2} autoComplete="off" defaultValue={values.owners} placeholder="1" error={errors.owners} />
         </div>
         {yearHint && !errors.year && (
-          <p role="status" className="rounded-md bg-accent-tint px-4 py-3 type-body-sm text-text">
+          <p role="status" className="rounded-md bg-surface-sunken px-4 py-3 type-body-sm text-text">
             {yearHint}
           </p>
         )}

@@ -13,7 +13,7 @@ export async function SiteFooter() {
   return (
     <footer className="border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
       {/* Bottom padding keeps the last line clear of the floating WhatsApp button, when there is one. */}
-      <div className={`mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-8 ${BUSINESS.whatsapp ? "pb-24" : "pb-8"}`}>
+      <div className={`mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-8 ${BUSINESS.whatsapp ? "pb-24" : "pb-8"}`}>
         <ul className="-mx-2 flex flex-wrap gap-x-2 gap-y-1">
           {links.map((l) => (
             <li key={l.href}>

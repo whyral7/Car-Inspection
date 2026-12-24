@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRightIcon, ChatIcon, CheckIcon, ChevronDownIcon } from "@/components/icons";
-import { Logo } from "@/components/logo";
 import { Plate } from "@/components/plate";
 import { ScoreMeter } from "@/components/score-meter";
-import { Badge, LinkButton, buttonClass, cardClass } from "@/components/ui";
+import { Photo } from "@/components/photo";
+import { Tracks } from "@/components/tracks";
+import { Badge, LinkButton, buttonClass } from "@/components/ui";
 import { CHECKLIST_KEYS } from "@/lib/checklist";
 import { APP_NAME, BUSINESS, CREDIT_PACKS, FREE_CREDITS, SAMPLE_REPORT_PATH } from "@/lib/config";
 import { ANGLES, ANGLE_KEYS } from "@/lib/photos/angles";
+import { samplePhoto } from "@/lib/report/sample";
 import { maskReg } from "@/lib/report/view";
 import { pricePerReportPaise } from "@/lib/credits/packs";
 import { formatRupees } from "@/lib/format";
@@ -44,30 +45,26 @@ function WhatsappLink({ h, className }: { h: Home; className: string }) {
 /** A small static picture of a report, so visitors see what buyers get before tapping the sample. */
 function ReportPreview({ h }: { h: Home }) {
   const p = h.preview;
-  const score = Number(p.score);
   return (
-    <div aria-hidden className="mx-auto w-full max-w-xs overflow-hidden rounded-lg bg-report-bg shadow-bar">
-      <div className="flex items-center justify-between gap-2 border-b border-report-divider px-4 py-3">
-        <Logo height={20} />
-        <span className="type-code-sm text-report-id">{p.city}</span>
+    <div aria-hidden className="mx-auto w-full max-w-sm overflow-hidden rounded-lg bg-report-bg shadow-sheet">
+      <Photo name="detail" alt="" width={900} height={675} className="aspect-[4/3] w-full" />
+      <div className="grid grid-cols-4 gap-1 pt-1">
+        {ANGLE_KEYS.slice(0, 4).map((key) => (
+          // eslint-disable-next-line @next/next/no-img-element -- small static files
+          <img key={key} src={samplePhoto(key)} alt="" width={160} height={120} loading="lazy" className="aspect-[4/3] w-full bg-surface-sunken object-cover" />
+        ))}
       </div>
-      <div className="flex flex-col gap-3 p-4">
+      <div className="flex flex-col gap-6 p-5">
         <div>
-          <p className="type-caption text-report-facts">{p.dealer}</p>
-          <p className="type-title-sm">{p.car}</p>
-          <Plate reg={maskReg(p.reg)} size="sm" className="mt-1.5" />
+          <p className="type-caption text-report-facts">{[p.dealer, p.city].join(" · ")}</p>
+          <p className="mt-1 type-heading-2">{p.car}</p>
+          <Plate reg={maskReg(p.reg)} size="sm" className="mt-2.5" />
         </div>
-        <ScoreMeter score={score} scoreText={p.score} outOf={p.outOf} grade={p.grade} label="" />
-        <div className="grid grid-cols-4 gap-1">
-          {ANGLE_KEYS.slice(0, 8).map((key) => (
-            // eslint-disable-next-line @next/next/no-img-element -- tiny static drawings
-            <img key={key} src={`/sample/${key}.svg`} alt="" width={80} height={60} className="aspect-[4/3] w-full rounded-sm bg-surface-sunken object-cover" />
-          ))}
-        </div>
-        <ul className="flex flex-col gap-1 type-caption text-report-facts">
+        <ScoreMeter score={Number(p.score)} scoreText={p.score} outOf={p.outOf} grade={p.grade} label="" />
+        <ul className="flex flex-col gap-1.5 border-t border-border pt-4 type-body-sm text-report-facts">
           {p.lines(PHOTOS, CHECKS).map((line) => (
-            <li key={line} className="flex items-center gap-1.5">
-              <CheckIcon size={14} className="text-text" />
+            <li key={line} className="flex items-center gap-2">
+              <CheckIcon size={16} className="text-text" />
               {line}
             </li>
           ))}
@@ -92,121 +89,147 @@ export default async function HomePage() {
     description: h.metaDescription(PHOTOS, FREE_CREDITS),
     offers: CREDIT_PACKS.map((pack) => ({ "@type": "Offer", name: h.packTitle(pack.credits), price: pack.pricePaise / 100, priceCurrency: "INR" })),
   };
-  const sectionTitle = "type-heading-1 text-balance";
+  const container = "mx-auto w-full max-w-6xl px-4";
+  const sectionTitle = "type-display-lg text-balance";
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      {/* Paper ground, ink type, one olive action. */}
-      <section>
-        <div className="mx-auto grid w-full max-w-5xl items-center gap-8 px-4 pt-8 pb-12 md:grid-cols-2 md:gap-12 md:pt-16 md:pb-16">
-          <div className="flex flex-col gap-4 md:gap-6">
-            <p className="caps type-overline text-text-muted">{h.eyebrow}</p>
-            <h1 className="type-display-lg text-balance sm:type-display-xl">{h.headline}</h1>
-            <p className="type-body-lg text-text-muted">{h.subhead(PHOTOS, CHECKS)}</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <LinkButton href="/login" size="lg">
-                {cta}
-              </LinkButton>
-              <LinkButton href={SAMPLE_REPORT_PATH} variant="secondary" size="lg">
-                {h.sample}
-              </LinkButton>
-            </div>
-            <p className="type-caption text-text-muted">{h.ctaNote}</p>
+      {/* The wall. The photograph is light in both themes, so its words stay ink (data-theme="lime"). */}
+      <section data-theme="lime" className="relative isolate flex min-h-[min(calc(100svh-3.5rem),165vw)] flex-col overflow-hidden bg-bg text-text md:min-h-[min(calc(100svh-3.5rem),56.25vw)]">
+        <Photo name="hero" wide="hero-wide" alt={h.heroAlt} width={960} height={1600} eager className="absolute inset-0 -z-10 size-full object-[50%_100%]" />
+        <div className={`${container} flex flex-1 flex-col pt-7 pb-6 md:justify-center md:gap-8 md:py-16`}>
+          <div className="flex max-w-[17rem] flex-col gap-3 min-[400px]:max-w-xs md:max-w-md lg:max-w-lg">
+            <h1 className="max-w-xs type-display-lg xl:max-w-none xl:type-display-xl">{h.headline}</h1>
+            <p className="max-w-[13rem] type-body-sm md:max-w-[15rem] lg:max-w-sm lg:type-body-lg">{h.subhead(PHOTOS, CHECKS)}</p>
+          </div>
+          <div className="mt-auto flex flex-col items-center gap-1 md:mt-0 md:items-start lg:flex-row lg:items-center lg:gap-4">
+            <LinkButton href="/login" size="lg" className="w-full md:w-auto">
+              {cta}
+            </LinkButton>
+            <LinkButton href={SAMPLE_REPORT_PATH} variant="ghost" size="lg">
+              {h.sample}
+            </LinkButton>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-border bg-surface">
+        <div className={`${container} grid items-center gap-10 py-16 md:grid-cols-2 md:gap-16 md:py-28`}>
+          <div className="flex flex-col items-start gap-4">
+            <h2 className={sectionTitle}>{h.reportTitle}</h2>
+            <p className="max-w-md type-body-lg text-text-muted">{h.reportBody}</p>
+            <LinkButton href={SAMPLE_REPORT_PATH} variant="secondary" className="mt-2">
+              {h.sample}
+              <ArrowRightIcon size={18} />
+            </LinkButton>
           </div>
           <ReportPreview h={h} />
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-5xl px-4 py-12">
+      <section className={`${container} py-16 md:py-28`}>
         <h2 className={sectionTitle}>{h.stepsTitle}</h2>
-        <ol className="mt-6 grid gap-4 md:grid-cols-3">
+        <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-8">
           {h.steps(PHOTOS).map((step, i) => (
-            <li key={step.title} className={cardClass("default", "md", "flex gap-4 md:flex-col")}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-sunken type-reading text-text">{i + 1}</span>
-              <div>
-                <h3 className="type-title-sm">{step.title}</h3>
-                <p className="mt-1 type-body-sm text-text-muted">{step.body}</p>
-              </div>
+            <li key={step.title} className="border-t border-border-control pt-4">
+              <span aria-hidden className="type-body text-text-muted tabular">
+                {i + 1}
+              </span>
+              <h3 className="mt-4 type-heading-2">{step.title}</h3>
+              <p className="mt-2 max-w-prose type-body text-text-muted">{step.body}</p>
             </li>
           ))}
         </ol>
-        <Link href={SAMPLE_REPORT_PATH} className="-mx-2 mt-4 inline-flex min-h-11 items-center gap-2 rounded-sm px-2 type-label text-button-ghost-fg transition-colors hover:bg-button-ghost-bg-hover">
-          {h.sample}
-          <ArrowRightIcon size={16} />
-        </Link>
       </section>
 
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto w-full max-w-5xl px-4 py-12">
-          <h2 className={sectionTitle}>{h.whyTitle}</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {h.why.map((item) => (
-              <li key={item.title} className="rounded-lg bg-bg p-4 sm:p-6">
-                <h3 className="type-title-sm">{item.title}</h3>
-                <p className="mt-1 type-body-sm text-text-muted">{item.body}</p>
+      {/* The evidence itself: every angle the app asks for, in the order it asks. */}
+      <section data-theme="dark" className="bg-bg text-text">
+        <div className={`${container} py-16 md:py-28`}>
+          <h2 className={sectionTitle}>{h.anglesTitle(PHOTOS)}</h2>
+          <p className="mt-4 max-w-prose type-body-lg text-text-muted">{h.anglesBody}</p>
+          <ol className="mt-10 grid grid-cols-4 gap-1 sm:grid-cols-5 md:gap-1.5">
+            {ANGLES.map((angle) => (
+              <li key={angle.key}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- small static files */}
+                <img src={samplePhoto(angle.key)} alt={t.photos.angles[angle.key].label} width={320} height={240} loading="lazy" className="aspect-[4/3] w-full rounded-xs object-cover" />
               </li>
             ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className={`${container} py-16 md:py-28`}>
+        <h2 className={sectionTitle}>{h.whyTitle}</h2>
+        <ul className="mt-10 grid gap-8 md:grid-cols-3 md:gap-8">
+          {h.why.map((item) => (
+            <li key={item.title} className="border-t border-border-control pt-4">
+              <h3 className="type-heading-2">{item.title}</h3>
+              <p className="mt-2 type-body text-text-muted">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="pricing" className="scroll-mt-16 border-y border-border bg-surface">
+        <div className={`${container} py-16 md:py-28`}>
+          <h2 className={sectionTitle}>{h.pricingTitle}</h2>
+          <p className="mt-3 type-body-lg text-text-muted">{h.pricingSubtitle}</p>
+          <ul className="mt-8 grid gap-3 md:grid-cols-3 md:gap-4">
+            <li className="flex flex-col rounded-lg border border-border p-5">
+              <h3 className="type-title-sm">{h.free.title}</h3>
+              <p className="mt-3 type-display-lg">{h.free.price}</p>
+              <p className="mt-1 type-body-sm text-text-muted">{h.free.body(FREE_CREDITS)}</p>
+            </li>
+            {CREDIT_PACKS.map((pack) => {
+              const best = CREDIT_PACKS.length > 1 && pricePerReportPaise(pack) === cheapest;
+              return (
+                // The best-value pack has the ink edge; its label is the page's one highlight.
+                <li key={pack.key} className={`flex flex-col rounded-lg border p-5 ${best ? "border-text" : "border-border"}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="type-title-sm">{h.packTitle(pack.credits)}</h3>
+                    {best && <Badge tone="highlight">{h.bestValue}</Badge>}
+                  </div>
+                  <p className="mt-3 type-display-lg">₹{formatRupees(pack.pricePaise)}</p>
+                  <p className="mt-1 type-body-sm text-text-muted">{h.perReport(formatRupees(pricePerReportPaise(pack)))}</p>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-5xl px-4 py-12">
+      <section className={`${container} py-16 md:py-28`}>
         <h2 className={sectionTitle}>{h.faqTitle}</h2>
-        <div className="mt-6 flex flex-col gap-2">
+        <div className="mt-8 divide-y divide-border border-y border-border">
           {h.faq(FREE_CREDITS, String(Math.floor(cheapest / 100))).map((item) => (
-            <details key={item.q} className="group rounded-lg bg-surface shadow-card">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-3 type-title-sm transition-colors hover:bg-surface-sunken sm:px-6 [&::-webkit-details-marker]:hidden">
+            <details key={item.q} className="group">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 type-title-sm transition-colors hover:text-text-muted [&::-webkit-details-marker]:hidden">
                 {item.q}
                 <ChevronDownIcon size={20} className="shrink-0 text-text-muted transition-transform group-open:rotate-180" />
               </summary>
-              <p className="px-4 pb-4 type-body-sm text-text-muted sm:px-6">{item.a}</p>
+              <p className="max-w-prose pb-5 type-body text-text-muted">{item.a}</p>
             </details>
           ))}
         </div>
+        <p className="mt-6 type-caption text-balance text-text-muted">{t.disclaimer}</p>
       </section>
 
-      <section id="pricing" className="mx-auto w-full max-w-5xl scroll-mt-16 px-4 py-12">
-        <h2 className={sectionTitle}>{h.pricingTitle}</h2>
-        <p className="mt-2 type-body text-text-muted">{h.pricingSubtitle}</p>
-        <ul className="mt-6 grid gap-4 md:grid-cols-3">
-          <li className={cardClass("default", "md", "flex flex-col")}>
-            <h3 className="type-title-sm">{h.free.title}</h3>
-            <p className="mt-2 font-mono type-display-lg">{h.free.price}</p>
-            <p className="mt-1 type-body-sm text-text-muted">{h.free.body(FREE_CREDITS)}</p>
-          </li>
-          {CREDIT_PACKS.map((pack) => {
-            const best = CREDIT_PACKS.length > 1 && pricePerReportPaise(pack) === cheapest;
-            return (
-              <li key={pack.key} className={cardClass("default", "md", "flex flex-col")}>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="type-title-sm">{h.packTitle(pack.credits)}</h3>
-                  {/* The page's one sandstone highlight. */}
-                  {best && <Badge tone="highlight">{h.bestValue}</Badge>}
-                </div>
-                <p className="mt-2 font-mono type-display-lg">₹{formatRupees(pack.pricePaise)}</p>
-                <p className="mt-1 type-body-sm text-text-muted">{h.perReport(formatRupees(pricePerReportPaise(pack)))}</p>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-4 type-caption text-balance text-text-muted">{t.disclaimer}</p>
-      </section>
-
-      {/* Night ground: data-theme="dark" switches every token inside, so the button takes Olive Light and the logo its reverse colourway. */}
-      <section data-theme="dark" className="bg-bg text-text">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-12 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className={sectionTitle}>{h.finalTitle}</h2>
-            <p className="mt-2 type-body text-text-muted">{h.contactBody}</p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
+      {/* The painting once more, flat this time: it runs from the ground up and off the page. */}
+      <section data-theme="lime" className="relative isolate overflow-hidden bg-bg text-text">
+        <Tracks crop="tall" className="absolute right-0 bottom-0 -z-10 w-full md:w-1/2 lg:hidden" />
+        <Tracks className="absolute inset-y-0 right-0 -z-10 hidden h-full w-3/5 lg:block" />
+        <div className={`${container} flex flex-col gap-6 pt-16 pb-[92vw] md:py-36`}>
+          <h2 className="max-w-md type-display-lg md:type-display-xl">{h.finalTitle}</h2>
+          {BUSINESS.whatsapp && <p className="max-w-sm type-body-lg">{h.contactBody}</p>}
+          <div className="flex flex-col items-start gap-3 sm:flex-row">
             <LinkButton href="/login" size="lg">
               {cta}
             </LinkButton>
             <WhatsappLink h={h} className={buttonClass("secondary", "", false, "lg")} />
           </div>
+          <p className="type-body-sm">{h.ctaNote}</p>
         </div>
       </section>
     </>

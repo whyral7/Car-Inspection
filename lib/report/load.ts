@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { REPORT, STORAGE_BUCKETS } from "@/lib/config";
+import { isFromRc } from "@/lib/rc/source";
 import { isAngleKey, smallPhotoPath } from "@/lib/photos/angles";
 import { logoUrl } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -80,7 +81,7 @@ export async function loadReport(client: Client, carId: string, { signUrls = tru
     code: reportRes.data?.code ?? null,
     publishedAt: reportRes.data?.published_at ?? null,
     dealer: { ...profile, logoUrl: logoUrl(logoPath) },
-    car: { ...car, fromRc: car.rc_raw !== null },
+    car: { ...car, fromRc: isFromRc(car.rc_raw) },
     photos: photos.flatMap((p) => {
       if (!signUrls) return [{ id: p.id, angle_key: p.angleKey, url: p.path, thumbUrl: p.smallPath, takenAt: p.takenAt }];
       const url = signed.get(p.path);

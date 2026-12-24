@@ -1,0 +1,2 @@
+import fs from 'node:fs';const a=fs.readFileSync('../../../lib/brand/artwork.ts','utf8');const W=JSON.parse(a.match(/WALL = (.*) as const/)[1]);
+fs.writeFileSync('mural.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 800" width="1400" height="800"><g transform="translate(645 ${800-226})">${W.map((d,i)=>`<path fill="${['#CF9A4C','#A9573A','#2F3A4A'][i]}" d="${d}"/>`).join('')}</g></svg>`)

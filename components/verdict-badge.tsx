@@ -1,5 +1,5 @@
 // Brand VerdictBadge (brand/reference/components/VerdictBadge.md): a word, a glyph and the rating
-// colour, never colour alone, never olive or sandstone. No hooks: renders on the server and in the browser.
+// colour, never colour alone, never a pigment. No hooks: renders on the server and in the browser.
 import type { ReactNode } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import type { ChecklistResult, Severity } from "@/lib/supabase/database.types";

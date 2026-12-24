@@ -34,7 +34,7 @@ export function PageHeader({ back, eyebrow, title, meta, description, aside, chi
       {back && <BackLink href={back.href}>{back.label}</BackLink>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          {eyebrow && <p className="caps type-overline text-text-subtle">{eyebrow}</p>}
+          {eyebrow && <p className="type-overline text-text-subtle">{eyebrow}</p>}
           <h1 className="type-heading-1 break-words">{title}</h1>
           {meta && <div className="type-body-sm text-text-muted">{meta}</div>}
         </div>
@@ -56,7 +56,7 @@ export function StepHeader({ step, labels, stepLabel, ...props }: HeaderProps & 
       <ol aria-label={stepLabel} className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
         {labels.map((l, i) => (
           <li key={l} aria-current={i + 1 === step ? "step" : undefined} className="flex flex-col gap-1.5">
-            <span className={`h-[var(--progress-height)] rounded-2xs transition-colors ${i + 1 <= step ? "bg-progress-fill" : "bg-progress-track"}`} />
+            <span className={`h-[var(--track-height)] rounded-full transition-colors ${i + 1 <= step ? "bg-progress-fill" : "bg-progress-track"}`} />
             <span className={`line-clamp-2 ${i + 1 === step ? "type-caption-strong text-text" : "type-caption text-text-subtle"}`}>{l}</span>
           </li>
         ))}

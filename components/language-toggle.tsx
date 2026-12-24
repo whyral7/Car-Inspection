@@ -30,7 +30,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
           router.refresh();
         })
       }
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-md border border-button-secondary-border bg-button-secondary-bg px-3 type-label text-button-ghost-fg transition-colors hover:bg-button-secondary-bg-hover disabled:opacity-[var(--button-disabled-opacity)] ${className}`}
+      className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 type-label text-text-muted transition-colors hover:bg-surface-sunken hover:text-text disabled:opacity-[var(--button-disabled-opacity)] ${className}`}
     >
       <span className="tm-lang-switch">{t.common.switchTo}</span>
     </button>

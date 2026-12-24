@@ -35,11 +35,11 @@ export default async function CreditsPage({ searchParams }: PageProps<"/app/cred
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PageHeader back={{ href: nextPath ?? "/app", label: t.credits.back }} title={t.credits.title} description={t.credits.subtitle} />
-      {/* The balance: a white card with the count as a reading. Olive is kept for the Pay button. */}
+      {/* The balance: a white card with the count as a reading. Ink is kept for the Pay button. */}
       <Card as="section" aria-label={t.dashboard.credits} className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <p className="caps type-overline text-text-subtle">{t.dashboard.credits}</p>
-          <p className="font-mono type-display-lg">{profile.credits}</p>
+          <p className="type-overline text-text-subtle">{t.dashboard.credits}</p>
+          <p className="type-display-lg">{profile.credits}</p>
           <p className="type-caption text-text-muted">{t.dashboard.creditsHint}</p>
           <Link
             href="/app/profile#history"

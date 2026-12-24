@@ -1,28 +1,27 @@
 // Hex colours for the PDF and the link preview images, which can't read CSS variables.
-// They are the Treadmark brand tokens resolved for the light theme (brand/tokens/treadmark-tokens.css).
-// Change a colour there first, then here; brand style guide section 3.
+// They are the brand tokens resolved for the light theme (brand/tokens/build.mjs). Change a colour there
+// first, then here; colors.test.ts fails while the two differ.
 import type { ChecklistResult, Severity } from "@/lib/supabase/database.types";
 
 export const C = {
-  paper: "#F6F4EF",
+  page: "#F7F6F4",
   white: "#FFFFFF",
-  ink: "#1D1B24",
-  muted: "#4A4753",
-  subtle: "#66626F",
-  border: "#E2DDD3",
-  sunken: "#ECE8E0",
-  olive: "#556B1F",
-  oliveTint: "#EEF1E2",
-  sandstone: "#D8C3A0",
+  ink: "#171614",
+  muted: "#635F58",
+  border: "#E4E0D9",
+  sunken: "#EFECE7",
+  lime: "#E9E4DB",
+  /** The painting's pigments, inner track to outer. */
+  art: ["#CF9A4C", "#B25B40", "#2F3A4A"],
 } as const;
 
 export type Verdict = "pass" | "attention" | "fail" | "na";
 type Chip = { fg: string; bg: string; glyph: Verdict };
 
 export const VERDICT_COLORS: Record<Verdict, { fg: string; bg: string }> = {
-  pass: { fg: "#0F6E63", bg: "#E2F2EF" },
-  attention: { fg: "#B23A0A", bg: "#FCEDE4" },
-  fail: { fg: "#B42318", bg: "#FCE8E6" },
+  pass: { fg: "#1B6B4A", bg: "#E4F0E9" },
+  attention: { fg: "#8A4B0B", bg: "#F8EDDD" },
+  fail: { fg: "#A3262F", bg: "#F9E9E7" },
   na: { fg: C.muted, bg: C.sunken },
 };
 
