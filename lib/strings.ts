@@ -51,7 +51,7 @@ export const en = {
     nav: { login: "Log in", pricing: "Pricing" },
     eyebrow: "For buyers, owners and dealers",
     headline: "Know the car before you pay.",
-    heroAlt: "A white Maruti 800 parked by a wall painted with three tyre tracks that form a tick",
+    heroAlt: "A white Skoda Octavia parked by a wall painted with three tyre tracks that form a tick",
     subhead: (photos: number, checks: number) =>
       `${photos} guided photos, a ${checks}-point checklist and one clear report on WhatsApp.`,
     cta: (free: number) => `Start with ${free} free reports`,
@@ -61,7 +61,7 @@ export const en = {
       dealer: "Sharma Motors",
       city: "Pune",
       reg: "MH12AB1234",
-      car: "2008 Maruti Suzuki 800 AC",
+      car: "2021 Skoda Octavia L&K",
       score: "8.4",
       outOf: "/10",
       grade: "Very good",
@@ -123,7 +123,7 @@ export const en = {
       spareKey: "Only one key comes with the car.",
       scratchRear: { location: "Rear bumper, lower left", note: "Surface scratch about 8 cm long. The plastic is not cracked." },
       scuffDoor: { location: "Front-left door", note: "Scuff about 5 cm long near the handle." },
-      price: "2008 Maruti 800 AC cars with 40,000 to 60,000 km are listed for ₹85,000 to ₹1.1 lakh in Pune, and usually sell a little below that.",
+      price: "2021 Skoda Octavia L&K cars with 40,000 to 60,000 km are listed for ₹18.5 lakh to ₹21 lakh in Pune, and usually sell a little below that.",
     },
   },
 

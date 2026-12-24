@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ANGLE_KEYS } from "@/lib/photos/angles";
+import { en } from "@/lib/strings";
+import { hi } from "@/lib/strings.hi";
 import { samplePhoto, sampleReportView } from "./sample";
 
 describe("sample report", () => {
@@ -10,6 +12,10 @@ describe("sample report", () => {
     expect(view.findings).toHaveLength(2);
     expect(view.photos).toHaveLength(20);
     expect(view.car.regNumber).toBe("MH12AB••34");
+  });
+
+  it("is the same car as the card on the landing page", () => {
+    for (const t of [en, hi]) expect(t.home.preview.car).toBe(sampleReportView(t).car.title);
   });
 
   it("has a photo file for every angle", () => {
