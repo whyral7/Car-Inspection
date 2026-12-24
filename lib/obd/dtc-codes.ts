@@ -214,3 +214,6 @@ export function dtcCategory(code: string): DtcCategory {
 export function isUrgentCode(code: string) {
   return /^P030\d$/.test(code) || ["P0217", "P0524", "P0219"].includes(code);
 }
+
+/** Every code with a title, for tests. */
+export const titledCodes = () => Object.keys(titles);

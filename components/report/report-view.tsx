@@ -297,10 +297,16 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
           {view.scan.codes.length > 0 && (
             <ul className="mt-3 divide-y divide-border border-y border-border">
               {view.scan.codes.map((c) => (
-                <li key={c.code} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                  <span className="type-code-strong">{c.code}</span>
-                  <span className="min-w-0 flex-1 type-body-sm">{c.title}</span>
-                  <Badge tone={scanTone[c.status]}>{c.statusLabel}</Badge>
+                <li key={c.code} className="flex flex-col gap-1 py-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="type-code-strong">{c.code}</span>
+                    <Badge tone={scanTone[c.status]}>{c.statusLabel}</Badge>
+                  </div>
+                  <p className="type-title-sm">{c.title}</p>
+                  <p className="type-body-sm text-text-muted">{c.means}</p>
+                  <p className="type-body-sm">
+                    <b className="type-label">{t.obd.askSeller}:</b> {c.ask}
+                  </p>
                 </li>
               ))}
             </ul>

@@ -283,7 +283,11 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
             {view.scan.codes.map((c) => (
               <View key={c.code} style={s.row} wrap={false}>
                 <Text style={{ fontWeight: 600, width: 44 }}>{c.code}</Text>
-                <Text style={{ flex: 1 }}>{c.title}</Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text>{c.title}</Text>
+                  <Text style={[s.small, s.muted]}>{c.means}</Text>
+                  <Text style={s.small}>{`${t.obd.askSeller}: ${c.ask}`}</Text>
+                </View>
                 <Text style={s.muted}>{c.statusLabel}</Text>
               </View>
             ))}

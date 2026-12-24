@@ -112,7 +112,13 @@ the server action and the table.
   an amber one. Each stored code also takes 1.0 off
   the condition score and each pending one 0.3 (`lib/score.ts`), even when the section is hidden.
 - The owner can hide the section, like the price.
-- The scan comes from the user's own phone, like the checklist. Checking its VIN against the chassis photo is
-  still to do.
+- The scan comes from the user's own phone, like the checklist. When the car was filled in from a real RC lookup
+  that gives a chassis number, `lib/obd/vin-check.ts` compares it with the scan's VIN, allowing for masked digits.
+  A mismatch asks the user to confirm before saving, and shows on their report screen until the scan is replaced
+  or removed. Buyers are not told, and neither number leaves the server. Cars entered by hand, or found by the
+  mock provider, have no number to compare.
+- Each code comes with what it means and a question to ask the seller, in English and Hindi, on the scan results,
+  the report page and the PDF (English). `lib/obd/code-help.ts` maps a code to its explanation (`t.obd.codeHelp`),
+  falling back to its system for codes not in our list. This is fixed text: no AI call. Code titles stay English.
 
 `/api/obd/guidance` already accepts a `carId` for make, model, year and fuel.

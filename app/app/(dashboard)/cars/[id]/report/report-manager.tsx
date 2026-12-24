@@ -38,6 +38,10 @@ type Props = {
   view: View;
   initialHidden: ReportSection[];
   published: { slug: string; url: string } | null;
+  /** The link preview image, with its version. null until published. */
+  card: string | null;
+  /** The scan's chassis number doesn't match the RC. Only the owner is told. */
+  scanFromOtherCar: boolean;
   /** Price searches still allowed for this car today. */
   searchesLeft: number;
 };
@@ -45,7 +49,7 @@ type Props = {
 /** Seconds after which the price search shows its next step, so a minute-long wait shows progress. */
 const PRICE_STAGES = [0, 10, 25] as const;
 
-export function ReportManager({ carId, ready, unreviewed, credits, view, initialHidden, published, searchesLeft }: Props) {
+export function ReportManager({ carId, ready, unreviewed, credits, view, initialHidden, published, card, scanFromOtherCar, searchesLeft }: Props) {
   const t = useT();
   const router = useRouter();
   const [hidden, setHidden] = useState<ReportSection[]>(initialHidden);
@@ -196,7 +200,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
           {/* What the buyer sees in WhatsApp before tapping the link; tapping it opens the report. */}
           <a href={reportPath(published.slug)} target="_blank" rel="noopener" className="block overflow-hidden rounded-md border border-border bg-bg transition-colors hover:border-border-control">
             {/* eslint-disable-next-line @next/next/no-img-element -- generated link preview image */}
-            <img src={`${reportPath(published.slug)}/og.png`} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full bg-surface object-cover" />
+            <img src={card ?? undefined} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full bg-surface object-cover" />
             <span className="flex min-h-11 items-center justify-between gap-2 px-4 type-caption text-text-muted">
               {t.report.previewCard}
               <span className="inline-flex shrink-0 items-center gap-1 type-label text-button-ghost-fg">
@@ -316,6 +320,15 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
             <p className="type-body-sm text-text-muted">{t.report.scan.intro}</p>
           )}
         </div>
+        {view.scan && scanFromOtherCar && (
+          <div role="alert" className="flex items-start gap-2 rounded-md bg-attention-tint p-4">
+            <AlertIcon size={18} className="mt-0.5 shrink-0 text-attention" />
+            <div className="flex flex-col gap-1">
+              <p className="type-title-sm">{t.obd.report.otherCarTitle}</p>
+              <p className="type-body-sm">{t.obd.report.otherCar}</p>
+            </div>
+          </div>
+        )}
         <LinkButton href={`/app/scan?car=${carId}`} variant="secondary">
           <PlugIcon size={18} />
           {view.scan ? t.report.scan.again : t.report.scan.add}

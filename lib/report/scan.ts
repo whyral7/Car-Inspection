@@ -3,6 +3,7 @@
 // and pending codes also count in the condition score (lib/score.ts). The VIN stays out of it.
 import { formatDateTime } from "@/lib/format";
 import type { DtcStatus } from "@/lib/obd/dtc";
+import { codeHelpKey } from "@/lib/obd/code-help";
 import { dtcCategory, dtcTitle, isUrgentCode } from "@/lib/obd/dtc-codes";
 import { formatReading } from "@/lib/obd/format";
 import { activeCodeCount, summarise, uniqueCodes, type ScanResult } from "@/lib/obd/scan";
@@ -14,7 +15,7 @@ export type ReportScan = {
   /** "No trouble codes" or "2 trouble codes". */
   headline: string;
   light: string;
-  codes: { code: string; title: string; status: DtcStatus; statusLabel: string }[];
+  codes: { code: string; title: string; status: DtcStatus; statusLabel: string; means: string; ask: string }[];
   /** Set when codes were cleared a short drive ago, so a fault may still be hidden. */
   cleared: { title: string; body: string } | null;
   rows: { label: string; value: string }[];
@@ -29,7 +30,7 @@ export function buildReportScan(t: Strings, scan: ScanResult): ReportScan {
   const history = new Map(scan.history.map((r) => [r.key, r]));
   const km = history.get("distance_since_clear")?.value;
 
-  const codes = uniqueCodes(scan.codes).map(({ code, status }) => ({ code, status, title: dtcTitle(code) ?? t.obd.categories[dtcCategory(code)], statusLabel: t.obd.status[status] }));
+  const codes = uniqueCodes(scan.codes).map(({ code, status }) => ({ code, status, title: dtcTitle(code) ?? t.obd.categories[dtcCategory(code)], statusLabel: t.obd.status[status], ...t.obd.codeHelp[codeHelpKey(code)] }));
 
   const monitors = scan.readiness?.monitors.filter((m) => m.status !== "unsupported") ?? [];
   const rows: ReportScan["rows"] = [];

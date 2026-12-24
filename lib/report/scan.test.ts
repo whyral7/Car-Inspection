@@ -45,6 +45,12 @@ describe("buildReportScan", () => {
     expect(wiped).toMatchObject({ verdict: "attention", cleared: { title: "Codes were cleared 12 km ago" } });
   });
 
+  it("explains each code and gives the buyer a question", () => {
+    const [known, unknown] = buildReportScan(en, scan({ codes: [{ code: "P0444", status: "stored" }, { code: "U1123", status: "stored" }] })).codes;
+    expect(known).toMatchObject(en.obd.codeHelp.evap_valve);
+    expect(unknown).toMatchObject(en.obd.codeHelp.network);
+  });
+
   it("speaks Hindi", () => {
     expect(buildReportScan(hi, scan()).headline).toBe(hi.obd.noCodes);
   });

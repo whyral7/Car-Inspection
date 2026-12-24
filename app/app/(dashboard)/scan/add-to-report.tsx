@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { CarIcon, CheckIcon, PlusIcon, Spinner } from "@/components/icons";
-import { BottomSheet, Button, FormError, LinkButton, ListCard, ListRow, useToast } from "@/components/ui";
+import { BottomSheet, Button, ConfirmSheet, FormError, LinkButton, ListCard, ListRow, useToast } from "@/components/ui";
 import type { ScanResult } from "@/lib/obd/scan";
 import { addScanToReport } from "./actions";
 
@@ -18,22 +18,30 @@ export function AddToReport({ scan, cars, carId }: { scan: ScanResult; cars: Sca
   const [error, setError] = useState<string | null>(null);
   // Which scan went to which car, so the button comes back for the next scan.
   const [added, setAdded] = useState<{ scannedAt: string; carId: string } | null>(null);
+  // Set when the scan looks like another car's: ask before it goes on the report.
+  const [doubt, setDoubt] = useState<{ car: ScanCar; body: string } | null>(null);
   const chosen = cars.find((c) => c.id === carId) ?? null;
 
-  async function add(car: ScanCar) {
+  async function add(car: ScanCar, confirmed = false): Promise<string | null> {
     setError(null);
     setSaving(car.id);
     try {
-      const res = await addScanToReport(car.id, scan);
+      const res = await addScanToReport(car.id, scan, confirmed);
       if (!res.ok) {
-        setError(res.error);
-        return;
+        if (res.otherCar) {
+          setOpen(false);
+          setDoubt({ car, body: res.error });
+        } else if (!confirmed) setError(res.error);
+        return res.error;
       }
       setAdded({ scannedAt: scan.scannedAt, carId: car.id });
       setOpen(false);
       toast.show({ tone: "success", message: t.obd.report.added(car.reg) });
+      return null;
     } catch {
-      setError(navigator.onLine ? t.obd.report.failed : t.common.offline);
+      const message = navigator.onLine ? t.obd.report.failed : t.common.offline;
+      if (!confirmed) setError(message);
+      return message;
     } finally {
       setSaving(null);
     }
@@ -72,6 +80,18 @@ export function AddToReport({ scan, cars, carId }: { scan: ScanResult; cars: Sca
           </ListCard>
         )}
       </BottomSheet>
+      <ConfirmSheet
+        open={doubt !== null}
+        onClose={() => setDoubt(null)}
+        title={t.obd.report.otherCarTitle}
+        description={doubt?.body}
+        confirmLabel={t.obd.report.addAnyway}
+        cancelLabel={t.common.cancel}
+        closeLabel={t.common.close}
+        errorFallback={t.obd.report.failed}
+        // An error stays in the sheet; success replaces this whole button.
+        onConfirm={() => (doubt ? add(doubt.car, true) : null)}
+      />
     </>
   );
 }

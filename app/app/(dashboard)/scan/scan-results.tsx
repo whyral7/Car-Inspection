@@ -6,6 +6,7 @@ import { RedFlag } from "@/components/red-flag";
 import { Badge, Card, ListCard, type BadgeTone } from "@/components/ui";
 import { formatTimestamp } from "@/lib/format";
 import type { DtcStatus, MonitorStatus } from "@/lib/obd/dtc";
+import { codeHelpKey } from "@/lib/obd/code-help";
 import { dtcCategory, dtcTitle, isUrgentCode } from "@/lib/obd/dtc-codes";
 import { formatReading } from "@/lib/obd/format";
 import type { Reading } from "@/lib/obd/pids";
@@ -61,7 +62,8 @@ export function ScanSummary({ scan, t, clearedByYou = false }: { scan: ScanResul
 }
 
 /** One row per code, with every status it has (a code is often stored and permanent at once). */
-export function CodesList({ scan, t }: { scan: ScanResult; t: Strings }) {
+/** `buying` words the question for someone buying the car; an owner or dealer sees it as one a buyer may ask. */
+export function CodesList({ scan, buying, t }: { scan: ScanResult; buying: boolean; t: Strings }) {
   if (scan.codes.length === 0) return null;
   const byCode = new Map<string, DtcStatus[]>();
   for (const c of scan.codes) byCode.set(c.code, [...(byCode.get(c.code) ?? []), c.status]);
@@ -76,6 +78,7 @@ export function CodesList({ scan, t }: { scan: ScanResult; t: Strings }) {
         {rows.map(({ code, statuses }) => {
           const title = dtcTitle(code);
           const category = t.obd.categories[dtcCategory(code)];
+          const help = t.obd.codeHelp[codeHelpKey(code)];
           return (
             <li key={code} className="flex flex-col gap-1 px-4 py-4 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -89,6 +92,10 @@ export function CodesList({ scan, t }: { scan: ScanResult; t: Strings }) {
                 </span>
               </div>
               <p className="type-title-sm">{title ?? category}</p>
+              <p className="type-body-sm">{help.means}</p>
+              <p className="type-body-sm">
+                <b className="type-label">{buying ? t.obd.askSeller : t.obd.buyerMayAsk}:</b> {help.ask}
+              </p>
               <p className="type-caption text-text-muted">
                 {title ? category : t.obd.unknownCode}. {t.obd.statusHelp[statuses[0]]}
               </p>

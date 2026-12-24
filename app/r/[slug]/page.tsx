@@ -5,9 +5,8 @@ import { ContactButtons, ReportView } from "@/components/report/report-view";
 import { ShareButton } from "@/components/report/share-button";
 import { buttonClass } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
-import { contentVersion, getPublishedReport } from "@/lib/report/load";
+import { cardVersion, getPublishedReport } from "@/lib/report/load";
 import { reportPdfPath, reportUrl, telHref } from "@/lib/report/share";
-import { REPORT } from "@/lib/config";
 import { buildReportView, forPublic, parseHiddenSections, summaryParts } from "@/lib/report/view";
 import { en } from "@/lib/strings";
 import { getT } from "@/lib/i18n.server";
@@ -29,9 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/r/[slug]">): Prom
   const title = t.publicReport.ogTitle(car, view.scoreText);
   const dealer = [view.dealer.name, view.dealer.city].filter(Boolean).join(", ");
   const description = t.publicReport.ogDescription(view.car.regNumber, dealer, summaryParts(view));
-  // Changes whenever anything drawn on the image changes, so WhatsApp and CDNs fetch a fresh one.
-  const lead = view.photos?.[0] ? loaded.images.find((img) => img.angleKey === view.photos![0].key)?.version : null;
-  const v = contentVersion({ og: REPORT.ogVersion, car, reg: view.car.regNumber, score: view.scoreText, dealer, logo: loaded.logoPath, parts: summaryParts(view), lead });
+  const v = cardVersion(loaded);
   const image = { url: `${url}/og.png?v=${v}`, width: 1200, height: 630, alt: t.publicReport.ogAlt(car, view.scoreText), type: "image/png" };
 
   return {

@@ -36,7 +36,7 @@ function errorMessage(t: Strings, e: unknown): string | null {
 }
 
 /** `cars` is left out in the preview without login, where there is no report to add a scan to. */
-export function Scanner({ cars, carId = null }: { cars?: ScanCar[]; carId?: string | null }) {
+export function Scanner({ cars, carId = null, buying = false }: { cars?: ScanCar[]; carId?: string | null; buying?: boolean }) {
   const t = useT();
   const toast = useToast();
   const [phase, setPhase] = useState<Phase>("start");
@@ -544,7 +544,7 @@ export function Scanner({ cars, carId = null }: { cars?: ScanCar[]; carId?: stri
       <FormError message={error} />
 
       <ScanSummary scan={scan} t={t} clearedByYou={clearedByYou} />
-      <CodesList scan={scan} t={t} />
+      <CodesList scan={scan} buying={buying} t={t} />
       {(hasFault || guidance) && (
         <GuidanceView t={t} guidance={guidance} loading={guidanceLoading} error={guidanceError} symptoms={symptoms} onSymptoms={setSymptoms} />
       )}

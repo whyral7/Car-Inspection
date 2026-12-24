@@ -31,6 +31,7 @@ function facts(view: ReportView) {
 export async function reportOgImage(view: ReportView, logo: string | null, photo: string | null, headers?: Record<string, string>) {
   const fonts = await assets;
   const filled = scoreBars(view.score);
+  const band = t.publicReport.bands[view.band];
   const dealerLine = [view.dealer.name, view.dealer.city].filter(Boolean).join(" · ");
   const column = photo ? 740 : 1200;
   const pad = photo ? 40 : 56;
@@ -68,7 +69,8 @@ export async function reportOgImage(view: ReportView, logo: string | null, photo
                 <span style={{ fontFamily: "Display", fontSize: 196, lineHeight: 0.8, letterSpacing: -7 }}>{view.scoreText}</span>
                 <span style={{ fontSize: 44, color: C.muted, marginLeft: 20 }}>{t.publicReport.outOf}</span>
               </div>
-              <div style={{ display: "flex", fontFamily: "Display", fontSize: 50, lineHeight: 1, letterSpacing: -1.6 }}>{t.publicReport.bands[view.band]}</div>
+              {/* One line at any length: "Below average" beside a photo has to be smaller to clear the score. */}
+              <div style={{ display: "flex", fontFamily: "Display", fontSize: photo && band.length > 10 ? 42 : 50, lineHeight: 1, letterSpacing: -1.6, whiteSpace: "nowrap" }}>{band}</div>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               {SEGMENTS.map((n) => (

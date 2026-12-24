@@ -8,7 +8,7 @@ import { isAngleKey, smallPhotoPath } from "@/lib/photos/angles";
 import { logoUrl } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CarRow, Database, ReportRow } from "@/lib/supabase/database.types";
-import { buildReportView, forPublic, parseHiddenSections, type ReportInput, type ReportView } from "./view";
+import { buildReportView, forPublic, maskReg, parseHiddenSections, summaryParts, type ReportInput, type ReportView } from "./view";
 import { scanResultSchema, type ScanResult } from "@/lib/obd/scan";
 import { comparablesSchema, type Comparable } from "@/lib/price/estimate";
 import { isValidSlug } from "./slug";
@@ -125,6 +125,22 @@ export const getPublishedReport = cache(async (slug: string, signUrls: boolean =
 /** Short hash of what a report shows, for cache-busting the PDF and the link preview image. */
 export function contentVersion(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+}
+
+/** Version of the link preview image: changes whenever anything drawn on it does, so WhatsApp, CDNs and browsers fetch a fresh one. */
+export function cardVersion(loaded: LoadedReport) {
+  const view = buildReportView(loaded.input, parseHiddenSections(loaded.report?.hidden_sections));
+  const lead = view.photos?.[0] ? loaded.images.find((img) => img.angleKey === view.photos![0].key)?.version : null;
+  return contentVersion({
+    og: REPORT.ogVersion,
+    car: view.car.title,
+    reg: maskReg(view.car.regNumber),
+    score: view.scoreText,
+    dealer: [view.dealer.name, view.dealer.city],
+    logo: loaded.logoPath,
+    parts: summaryParts(view),
+    lead,
+  });
 }
 
 /** The stored scan, re-checked on the way out. One from an older version that no longer parses is left out. */
