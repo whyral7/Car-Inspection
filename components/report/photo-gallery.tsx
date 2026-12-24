@@ -116,7 +116,7 @@ export function PhotoGallery({ photos }: { photos: ReportPhoto[] }) {
               {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URLs; the small copy is already sized for this grid */}
               <img src={p.thumbUrl} alt={p.label} width={640} height={480} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
             </button>
-            <p className="mt-0.5 truncate type-caption text-text-muted">{p.label}</p>
+            <p className="mt-1 line-clamp-2 type-caption text-text-muted">{p.label}</p>
           </li>
         ))}
       </ul>

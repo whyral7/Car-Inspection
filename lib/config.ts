@@ -84,7 +84,7 @@ export const REPORT = {
   /** PDF download links. /r/<slug>/pdf makes a fresh one on every tap. */
   pdfUrlSeconds: 5 * 60,
   /** Bump when the PDF layout changes, so stored PDFs are rebuilt on the next download. */
-  pdfVersion: 12,
+  pdfVersion: 13,
   /** Bump when the link preview image's layout changes, so WhatsApp fetches a fresh one. */
   ogVersion: 5,
 } as const;

@@ -1,50 +1,44 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MARK, WALL, WORD } from "@/lib/brand/artwork";
+import { C } from "./colors";
 
-// Brand fonts and artwork for the PDF and the link preview images, read from assets/ (traced into the
-// serverless bundle by next.config.ts). Martel Sans covers Latin and Devanagari; IBM Plex Mono sets
-// plates, readings and prices. Both SIL Open Font License (assets/fonts/OFL-*.txt).
+// Brand fonts and artwork for the PDF and the link preview images. The three cuts (Geist and Noto Sans
+// Devanagari in one file each, SIL Open Font License, assets/fonts/OFL-*.txt) are read from assets/, which
+// next.config.ts traces into the serverless bundle. The logo and the painting come from lib/brand/artwork.ts.
 
-const dir = (...p: string[]) => join(process.cwd(), "assets", ...p);
+const font = (name: string) => join(process.cwd(), "assets", "fonts", name);
 
 export const FONT_FILES = {
-  regular: dir("fonts", "MartelSans-Regular.ttf"),
-  semibold: dir("fonts", "MartelSans-SemiBold.ttf"),
-  bold: dir("fonts", "MartelSans-Bold.ttf"),
-  extrabold: dir("fonts", "MartelSans-ExtraBold.ttf"),
-  mono: dir("fonts", "IBMPlexMono-Regular.ttf"),
-  monoMedium: dir("fonts", "IBMPlexMono-Medium.ttf"),
-} as const;
-
-/** PNG paths for react-pdf, which takes raster images. */
-export const PDF_ART = {
-  lockupSmall: dir("brand", "lockup-small-color.png"),
+  text: font("Treadmark-Text.ttf"),
+  strong: font("Treadmark-Strong.ttf"),
+  display: font("Treadmark-Display.ttf"),
 } as const;
 
 /** Fonts for next/og ImageResponse. */
 export async function ogFonts() {
-  const [regular, bold, extrabold, mono] = await Promise.all([
-    readFile(FONT_FILES.regular),
-    readFile(FONT_FILES.bold),
-    readFile(FONT_FILES.extrabold),
-    readFile(FONT_FILES.monoMedium),
-  ]);
+  const [text, strong, display] = await Promise.all([FONT_FILES.text, FONT_FILES.strong, FONT_FILES.display].map((f) => readFile(f)));
   return [
-    { name: "Martel Sans", data: regular, weight: 400 as const, style: "normal" as const },
-    { name: "Martel Sans", data: bold, weight: 700 as const, style: "normal" as const },
-    { name: "Martel Sans", data: extrabold, weight: 800 as const, style: "normal" as const },
-    { name: "IBM Plex Mono", data: mono, weight: 500 as const, style: "normal" as const },
+    { name: "Text", data: text, weight: 400 as const, style: "normal" as const },
+    { name: "Text", data: strong, weight: 600 as const, style: "normal" as const },
+    { name: "Display", data: display, weight: 400 as const, style: "normal" as const },
   ];
 }
 
-/** SVG artwork as data URIs for next/og (Satori draws SVG images directly). */
-export async function ogArt() {
-  const svg = async (name: string) => `data:image/svg+xml;base64,${(await readFile(dir("brand", name))).toString("base64")}`;
-  const [lockup, lockupSmall, mark] = await Promise.all([
-    svg("treadmark-lockup-horizontal-color.svg"),
-    svg("treadmark-lockup-small-color.svg"),
-    svg("treadmark-mark-small-color.svg"),
-  ]);
-  return { lockup, lockupSmall, mark };
+const uri = (width: number, height: number, body: string) =>
+  `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${body}</svg>`).toString("base64")}`;
+
+const tracks = (paths: readonly string[]) => paths.map((d, i) => `<path fill="${C.art[i]}" d="${d}"/>`).join("");
+const lockupWidth = WORD.x + WORD.width;
+
+/** SVG artwork as data URIs for next/og (Satori draws SVG images directly). `lockupRatio` is width over height. */
+export const OG_ART = {
+  lockupRatio: lockupWidth / 100,
+  lockup: uri(lockupWidth, 100, `${tracks(MARK.tracks)}<path fill="${C.ink}" transform="translate(${WORD.x} ${WORD.baseline})" d="${WORD.d}"/>`),
+} as const;
+
+/** The wall painting in a box of this size: `scale` is pixels per unit, `x` and `y` place the turn. */
+export function ogTracks(width: number, height: number, scale: number, x: number, y: number) {
+  return uri(width, height, `<g transform="translate(${x} ${y}) scale(${scale})">${tracks(WALL)}</g>`);
 }
