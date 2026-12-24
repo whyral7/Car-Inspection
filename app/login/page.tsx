@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandHeader } from "@/components/brand-header";
+import { Photo } from "@/components/photo";
 import { getT } from "@/lib/i18n.server";
 import { safeNextPath } from "@/lib/validation/auth";
 import { LoginForm } from "./login-form";
@@ -18,6 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <BrandHeader plain homeLabel={`${t.appName}: ${t.common.goToSite}`} />
+      <Photo name="wall" alt="" width={900} height={450} eager className="-mt-4 aspect-[2/1] w-full rounded-lg" />
       <LoginForm nextPath={nextPath} />
       <p className="-mt-4 text-center type-body-sm text-text-muted [line-height:2.75rem]">
         {t.login.agree}{" "}

@@ -1,9 +1,9 @@
 import bpy,sys,math,random,re,json
 from mathutils import Vector
-D='/tmp/claude-0/s/532213413873/scratchpad/dir/'
+D='./'
 o=dict(cam=(-6.6,-7.2,1.35),at=(-.1,.1,1.15),lens=62,w=900,h=1200,spp=48,out='t.png',wall='#d9d2c4',paint=None,az=-138,el=30,f=4.0,sun=4.2,exp=0,shadow=1,shift=0,scale=1)
 o.update(json.loads(sys.argv[-1]))
-bpy.ops.wm.open_mainfile(filepath=D+'car.blend');sc=bpy.context.scene
+bpy.ops.wm.open_mainfile(filepath=D+'car.blend');sc=bpy.context.scene;CAR=list(bpy.data.objects)
 def lin(h):
     h=h.lstrip('#');return tuple(((c/12.92) if c<=.04045 else ((c+.055)/1.055)**2.4) for c in (int(h[i:i+2],16)/255 for i in(0,2,4)))+(1,)
 def mat(n):
@@ -43,6 +43,15 @@ base=mix(N,L,ramp(N,L,noise(N,L,2.2,9,.6,mp.outputs[0]),[(.52,g(0)),(.8,g(.35))]
 lowf=N.new('ShaderNodeMapRange');L.new(sp.outputs[2],lowf.inputs[0]);[setattr(lowf.inputs[i],'default_value',v) for i,v in((1,0),(2,.75),(3,.55),(4,0))]
 n=N.new('ShaderNodeMath');n.operation='MULTIPLY';L.new(lowf.outputs[0],n.inputs[0]);L.new(noise(N,L,3,8,.7,co),n.inputs[1])
 base=mix(N,L,n.outputs[0],base,(.16,.125,.09,1))
+
+if o.get('mural'):
+    tx=N.new('ShaderNodeTexImage');tx.image=bpy.data.images.load(D+o['mural']);tx.extension='CLIP';cb=N.new('ShaderNodeCombineXYZ')
+    for ax,(a_,b_) in enumerate(((6,14),(0,8))):
+        q=N.new('ShaderNodeMapRange');L.new(sp.outputs[0 if ax==0 else 2],q.inputs[0]);[setattr(q.inputs[i],'default_value',v) for i,v in((1,-a_+o.get('mdx',0)*(ax==0)+o.get('mdz',0)*(ax==1)),(2,b_-a_+o.get('mdx',0)*(ax==0)+o.get('mdz',0)*(ax==1)),(3,0),(4,1))]
+        ad=N.new('ShaderNodeMath');ad.operation='MULTIPLY_ADD';L.new(noise(N,L,18,6,.7,co),ad.inputs[0]);ad.inputs[1].default_value=.0025;L.new(q.outputs[0],ad.inputs[2]);L.new(ad.outputs[0],cb.inputs[ax])
+    L.new(cb.outputs[0],tx.inputs[0])
+    wear=ramp(N,L,noise(N,L,3.5,13,.72,co),[(.28,g(.84)),(.66,g(.97))]);mu=N.new('ShaderNodeMath');mu.operation='MULTIPLY';L.new(wear,mu.inputs[0]);L.new(tx.outputs[1],mu.inputs[1])
+    base=mix(N,L,mu.outputs[0],base,tx.outputs[0])
 L.new(base,B.inputs['Base Color']);B.inputs['Roughness'].default_value=.92;bump(N,L,B,[(noise(N,L,2.5,6,.55,co),.35,.03),(noise(N,L,55,6,.6,co),.35,.004)])
 bpy.ops.mesh.primitive_cube_add(size=1,location=(3,2.0,4));W=bpy.context.object;W.scale=(30,.25,8);bpy.ops.object.transform_apply(scale=True,location=True);W.data.materials.append(m)
 # ---------- concrete ground, with joints and dust gathered at the wall
@@ -103,11 +112,16 @@ except Exception:ft=None
 for x,r in((-1.6605,-90),(1.6365,90)):
     cu=bpy.data.curves.new('p','FONT');cu.body='MH 12 AB 1234';cu.size=.092;cu.align_x='CENTER';cu.align_y='CENTER';cu.extrude=.0012
     if ft:cu.font=ft
-    t=bpy.data.objects.new('p',cu);sc.collection.objects.link(t);t.location=(x,0,.362);t.rotation_euler=(math.radians(90),0,math.radians(r));m,N,L,B=mat('pt');B.inputs['Base Color'].default_value=(.01,.01,.01,1);cu.materials.append(m)
+    t=bpy.data.objects.new('p',cu);sc.collection.objects.link(t);CAR.append(t);t.location=(x,0,.362);t.rotation_euler=(math.radians(90),0,math.radians(r));m,N,L,B=mat('pt');B.inputs['Base Color'].default_value=(.01,.01,.01,1);cu.materials.append(m)
     bpy.context.view_layer.update();t.scale=[.42/t.dimensions.x]*2+[1]
 # ---------- camera
+if o.get('turn'):
+    from mathutils import Matrix
+    bpy.context.view_layer.update();Z=Matrix.Rotation(math.pi,4,'Z')
+    for x in CAR:
+        if x.parent is None:x.matrix_world=Z@x.matrix_world
 cd=bpy.data.cameras.new('c');cd.lens=o['lens'];cd.sensor_fit='HORIZONTAL';cd.shift_y=o['shift'];ca=bpy.data.objects.new('c',cd);sc.collection.objects.link(ca);sc.camera=ca;ca.location=o['cam'];d=Vector(o['at'])-ca.location;ca.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
-cd.dof.use_dof=True;cd.dof.focus_distance=(Vector((-1.2,-.7,.7))-ca.location).length;cd.dof.aperture_fstop=o['f']
+cd.dof.use_dof=True;cd.dof.focus_distance=o.get('focus') or (Vector((-1.2,-.7,.7))-ca.location).length;cd.dof.aperture_fstop=o['f']
 r=sc.render;r.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=o['spp'];sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.02;sc.cycles.use_denoising=True;sc.cycles.max_bounces=8;sc.cycles.sample_clamp_indirect=6;sc.cycles.caustics_reflective=False;sc.cycles.caustics_refractive=False
 r.resolution_x=o['w'];r.resolution_y=o['h'];r.resolution_percentage=100;r.threads_mode='FIXED';r.threads=4
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=o['exp']

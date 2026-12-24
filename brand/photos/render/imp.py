@@ -13,5 +13,5 @@ for o in obs:
         ws=[o.matrix_world@mathutils.Vector(c) for c in o.bound_box];print(o.name,[(round(min(w[k] for w in ws),3),round(max(w[k] for w in ws),3)) for k in range(3)])
 S=bpy.types.ShaderNodeTexSky.bl_rna.properties['sky_type'];print([e.identifier for e in S.enum_items]);print([p.identifier for p in bpy.types.ShaderNodeTexSky.bl_rna.properties][-14:])
 print([e.identifier for e in bpy.types.CyclesRenderSettings.bl_rna.properties['denoiser'].enum_items] if hasattr(bpy.types,'CyclesRenderSettings') else '')
-bpy.ops.wm.save_as_mainfile(filepath='/tmp/claude-0/s/532213413873/scratchpad/dir/car.blend')
-im=bpy.data.images.load('/tmp/claude-0/s/532213413873/scratchpad/dir/hdri/san_giuseppe_bridge_2k.hdr')
+bpy.ops.wm.save_as_mainfile(filepath='./car.blend')
+im=bpy.data.images.load('./hdri/san_giuseppe_bridge_2k.hdr')

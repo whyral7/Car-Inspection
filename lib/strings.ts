@@ -47,36 +47,41 @@ export const en = {
     metaTitle: "Treadmark: used-car inspection reports you share on WhatsApp",
     // Counts come from the app's own config (photo angles, checklist items), never typed in.
     metaDescription: (photos: number, free: number) =>
-      `For dealers and people selling their own car in India. Shoot ${photos} guided photos, confirm the damage notes, and share a scored inspection report on WhatsApp. First ${free} reports free.`,
+      `For anyone buying or selling a used car in India. Shoot ${photos} guided photos, confirm the damage notes, and share a scored inspection report on WhatsApp. First ${free} reports free.`,
     nav: { login: "Log in", pricing: "Pricing" },
-    eyebrow: "For dealers and people selling their own car",
-    headline: "Sell used cars faster with reports buyers can verify",
+    eyebrow: "For buyers, owners and dealers",
+    headline: "Know the car before you pay.",
+    heroAlt: "A white Maruti 800 parked by a wall painted with three tyre tracks that form a tick",
     subhead: (photos: number, checks: number) =>
-      `${photos} guided photos and a ${checks}-point checklist. Every finding comes with its photo. The buyer opens the report on WhatsApp, about 15 minutes after you start.`,
-    cta: (free: number) => `Start free, ${free} reports`,
+      `${photos} guided photos, a ${checks}-point checklist and one clear report on WhatsApp.`,
+    cta: (free: number) => `Start with ${free} free reports`,
     ctaNote: "No card needed. Log in with your mobile number.",
     sample: "See a sample report",
     preview: {
       dealer: "Sharma Motors",
       city: "Pune",
       reg: "MH12AB1234",
-      car: "2019 Maruti Suzuki Swift VXi",
+      car: "2008 Maruti Suzuki 800 AC",
       score: "8.4",
       outOf: "/10",
       grade: "Very good",
       lines: (photos: number, checks: number) => [`${photos} photos, each one enlargeable`, `${checks}-point checklist`, "RC details matched"],
     },
+    reportTitle: "The whole car on one page.",
+    reportBody: "A score out of 10, every photo, and what to check before money changes hands. It opens from a WhatsApp link, with no app to install.",
     stepsTitle: "How it works",
     steps: (photos: number) => [
       { title: "Add the car", body: "Type the number plate. The RC details fill in: make, model, year, owners and insurance." },
       { title: `Shoot ${photos} guided photos`, body: "The app shows each angle. AI marks visible dents, scratches and rust. You confirm, edit or delete every note." },
       { title: "Share on WhatsApp", body: "Send a report with a score out of 10, every photo and a PDF. It opens with one tap. No app needed." },
     ],
+    anglesTitle: (photos: number) => `The same ${photos} photos for every car`,
+    anglesBody: "The app draws each angle before you shoot it, so nothing is skipped and two cars can be compared side by side.",
     whyTitle: "Who it's for",
     why: [
-      { title: "Used-car dealers", body: "Your dealership name, logo and phone on every report and PDF. Inspect your whole stock." },
-      { title: "Selling your own car", body: "Show every scratch up front. Buyers see the photos and the score before they call." },
       { title: "Buying a car", body: "Inspect a car before you pay. Share the report with family or your mechanic." },
+      { title: "Selling your own car", body: "Show every scratch up front. Buyers see the photos and the score before they call." },
+      { title: "Used-car dealers", body: "Your dealership name, logo and phone on every report and PDF. Inspect your whole stock." },
     ],
     faqTitle: "Questions",
     /** `perReport` is the cheapest pack's price for one report, in whole rupees. */
@@ -111,14 +116,14 @@ export const en = {
 
   sampleReport: {
     metaTitle: "Sample inspection report",
-    banner: (photos: number) => `This is a sample report with made-up details. Drawings stand in for the ${photos} real photos buyers see and can zoom into.`,
+    banner: (photos: number) => `This is a sample with made-up details, and its pictures are computer-made. A real report has the ${photos} photos you take, which buyers can enlarge.`,
     cta: "Make your own: start free",
     /** The made-up findings on the sample, written the way a careful seller would write them. */
     data: {
       spareKey: "Only one key comes with the car.",
-      scratchRear: { location: "Rear bumper, lower left", note: "Surface scratch about 8 cm long. Paint not broken through." },
+      scratchRear: { location: "Rear bumper, lower left", note: "Surface scratch about 8 cm long. The plastic is not cracked." },
       scuffDoor: { location: "Front-left door", note: "Scuff about 5 cm long near the handle." },
-      price: "2019 Swift VXi petrol manuals with 40,000 to 55,000 km are listed for ₹4.6 to 5.3 lakh in Pune, and usually sell a little below that.",
+      price: "2008 Maruti 800 AC cars with 40,000 to 60,000 km are listed for ₹85,000 to ₹1.1 lakh in Pune, and usually sell a little below that.",
     },
   },
 
