@@ -3,7 +3,7 @@ from mathutils import Vector
 D='./'
 o=dict(cam=(-6.6,-7.2,1.35),at=(-.1,.1,1.15),lens=62,w=900,h=1200,spp=48,out='t.png',wall='#d9d2c4',paint=None,az=-138,el=30,f=4.0,sun=4.2,exp=0,shadow=1,shift=0,scale=1)
 o.update(json.loads(sys.argv[-1]))
-bpy.ops.wm.open_mainfile(filepath=D+'car.blend');sc=bpy.context.scene;CAR=list(bpy.data.objects)
+bpy.ops.wm.open_mainfile(filepath=D+o.get('blend','car.blend'));sc=bpy.context.scene;CAR=list(bpy.data.objects)
 def lin(h):
     h=h.lstrip('#');return tuple(((c/12.92) if c<=.04045 else ((c+.055)/1.055)**2.4) for c in (int(h[i:i+2],16)/255 for i in(0,2,4)))+(1,)
 def mat(n):
@@ -114,6 +114,9 @@ for x,r in((-1.6605,-90),(1.6365,90)):
     if ft:cu.font=ft
     t=bpy.data.objects.new('p',cu);sc.collection.objects.link(t);CAR.append(t);t.location=(x,0,.362);t.rotation_euler=(math.radians(90),0,math.radians(r));m,N,L,B=mat('pt');B.inputs['Base Color'].default_value=(.01,.01,.01,1);cu.materials.append(m)
     bpy.context.view_layer.update();t.scale=[.42/t.dimensions.x]*2+[1]
+for x in CAR:
+    if o.get('hide') and re.search(o['hide'],x.name,re.I):x.hide_render=True
+if o.get('extra'):exec(open(D+o['extra']).read())
 # ---------- camera
 if o.get('turn'):
     from mathutils import Matrix

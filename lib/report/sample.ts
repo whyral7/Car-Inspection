@@ -5,11 +5,9 @@ import { buildReportView, forPublic, type ReportInput } from "./view";
 
 // Made-up report for the landing page's "See a sample report". Built through the same buildReportView
 // as real reports, so it always matches what buyers get. The sample has no real car: the pictures are
-// renders of a Maruti 800 (brand/photos), and line drawings (public/sample/*.svg) for the angles not rendered.
+// renders of a Maruti 800 (brand/photos), one for each of the 20 angles.
 
-/** Angles rendered from the sample car (public/sample/*.webp); the others are line drawings. */
-const SHOT: ReadonlySet<AngleKey> = new Set<AngleKey>(["front", "front_left", "left", "rear_left", "rear", "rear_right", "right", "front_right", "dashboard", "front_seats", "rear_seats", "tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"]);
-export const samplePhoto = (key: AngleKey) => `/sample/${key}.${SHOT.has(key) ? "webp" : "svg"}`;
+export const samplePhoto = (key: AngleKey) => `/sample/${key}.webp`;
 
 // The sample's own words (notes, places on the car) come from the strings, so a Hindi reader sees a Hindi sample.
 const sampleInput = (t: Strings): ReportInput => {

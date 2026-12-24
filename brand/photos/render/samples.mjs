@@ -19,10 +19,10 @@ const MARKS = {
 };
 
 // The cabin is much darker than the yard, as it is through a phone: lift it.
-const LIFT = { dashboard: 1.7, front_seats: 1.35, rear_seats: 1.7 };
+const LIFT = { dashboard: 1.7, front_seats: 1.35, rear_seats: 1.7, odometer: 1.3, boot: 1.12, spare: 1.2 };
 
 for (const file of fs.readdirSync(from)) {
-  const key = file.match(/^s_(front|left|right|rear|front_left|front_right|rear_left|rear_right|dashboard|front_seats|rear_seats|tyre_(?:fl|fr|rl|rr))\.png$/)?.[1];
+  const key = file.match(/^s_(front|left|right|rear|front_left|front_right|rear_left|rear_right|engine|chassis|odometer|dashboard|front_seats|rear_seats|boot|spare|tyre_(?:fl|fr|rl|rr))\.png$/)?.[1];
   if (!key) continue;
   let img = sharp(path.join(from, file));
   if (LIFT[key]) img = img.gamma(1, LIFT[key]);
