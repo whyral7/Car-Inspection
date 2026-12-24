@@ -1,4 +1,3 @@
-# Shared by the x_*.py files: materials and simple parts (boxes, caps, hoses)
 from mathutils import Matrix
 import bmesh
 def pm(n,col,ro=.5,me=0,dust=.35,tr=0,sub=0,coat=0,tex=0):

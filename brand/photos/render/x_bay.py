@@ -1,23 +1,22 @@
-# Bonnet up, over an engine bay built from simple parts: the model has none
 exec(open(D+'x_kit.py').read())
 R=random.Random(3)
 # bonnet up, with an inner panel
 bn=bpy.data.objects['Bonnet']
-def under(n,planes,m,dz=-.045,th=.006):
+def under(n,planes,m,dz=-.045,th=.006,sy=.982):
     bm=bmesh.new();bm.from_mesh(bn.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
     for co_,no_ in planes:bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co_,plane_no=no_,clear_outer=True)
-    me=bpy.data.meshes.new(n);bm.to_mesh(me);bm.free();me.transform(Matrix.Translation((.012,0,dz))@Matrix.Diagonal((1,.982,1,1)));me.materials.append(m);x=bpy.data.objects.new(n,me);sc.collection.objects.link(x);q=x.modifiers.new('s','SOLIDIFY');q.thickness=th
+    me=bpy.data.meshes.new(n);bm.to_mesh(me);bm.free();me.transform(Matrix.Translation((.012,0,dz))@Matrix.Diagonal((1,sy,1,1)));me.materials.append(m);x=bpy.data.objects.new(n,me);sc.collection.objects.link(x);q=x.modifiers.new('s','SOLIDIFY');q.thickness=th
     for p in me.polygons:p.use_smooth=True
     return x
 SL=under('slam',[((-2.03,0,0),(1,0,0)),((-2.28,.40,0),(-.66,.75,0)),((-2.28,-.40,0),(-.66,-.75,0))],BLK)
-for s in(-1,1):under('gut',[((0,s*.655,0),(0,-s,0)),((-2.03,0,0),(-1,0,0)),((-1.03,0,0),(1,0,0))],WHT)
+for s in(-1,1):under('gut',[((0,s*.655,0),(0,-s,0)),((-2.03,0,0),(-1,0,0)),((-1.03,0,0),(1,0,0))],WHT,sy=1.012)
 under('cowl',[((-1.10,0,0),(-1,0,0))],BLK,-.035)
 bpy.context.view_layer.update();DG=bpy.context.evaluated_depsgraph_get();bn.hide_viewport=True;bpy.context.view_layer.update();DG=bpy.context.evaluated_depsgraph_get()
 def top(x,y):
     h=sc.ray_cast(DG,Vector((x,y,1.2)),Vector((0,0,-1)));return h[1].z if h[0] else .8
 bn.hide_viewport=False
 so=bn.modifiers.new('s','SOLIDIFY');so.thickness=.012;so.offset=-1;bn.data.materials.append(WHT);so.material_offset=1
-swing('Bonnet$',(-1.0,0,.96),62)
+swing('Bonnet',(-1.0,0,.96),62)
 # tub: floor, firewall, inner wings, slam panel
 rb((-1.46,0,.34),(1.0,1.12,.02),DRK);rb((-.98,0,.62),(.03,1.36,.62),BLK2,.004)
 for s in(-1,1):
