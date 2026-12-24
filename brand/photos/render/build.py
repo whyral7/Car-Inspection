@@ -99,6 +99,14 @@ split('Object_14',lambda b:b[0][1]<-.9,'Bonnet')
 split('Object_14',lambda b:b[0][0]>1.8,'Hatch_skin')
 hx=lambda b:b[0][0]>1.1 and (b[0][0]>2.05 or b[2][0]>.99) and b[1][0]>-.62 and b[1][1]<.62 and b[2][0]>.6
 for n in('Object_4','Object_6','Object_8','Object_12','Object_21','Object_22','Object_24','Object_26','Object_327'):split(n,hx,'Hatch_'+n)
+# the lower corners of the rear bumper bulge past the strip above them: tuck them in under it
+k=0
+for v in bpy.data.objects['Object_14'].data.vertices:
+    x,y,z=v.co
+    if x>2.02 and z<.354:
+        d=min(1,(.354-z)/.022);d=d*d*(3-2*d);t=min(1,max(0,(x-2.02)/.10));t=t*t*(3-2*t);side=min(1,max(0,(abs(y)-.50)/.20))
+        v.co.x-=.050*d*t*min(1,max(0,(x-2.08)/.12));v.co.y-=math.copysign(.040*d*t*side,y);k+=1
+print('TUCK',k)
 for n in('Plate_1','Plate_text_1'):bpy.data.objects[n].name='Hatch_'+n
 split('Object_323',lambda b:b[0][0]>1.2 and b[2][0]>1.0,'Shelf_a');split('Object_40',lambda b:b[0][0]>1.2 and b[2][0]>.98 and b[2][1]<1.21,'Shelf_b')
 # materials
