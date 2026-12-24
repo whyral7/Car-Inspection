@@ -1,5 +1,8 @@
-/** MH 12 AB 1234 (state, district, series, number), masked numbers included, or 22 BH 6517 A (Bharat series). */
-const GROUPS = [/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})([\d•X*]{1,4})$/, /^(\d{2})(BH)([\d•X*]{4})([A-Z]{1,2})$/];
+/**
+ * DL 3C AB 1234 (Delhi keeps the C for car with the district), MH 12 AB 1234 (state, district, series, number),
+ * masked numbers included, or 22 BH 6517 A (Bharat series).
+ */
+const GROUPS = [/^(DL)(\dC)([A-Z]{2})([\d•X*]{1,4})$/, /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})([\d•X*]{1,4})$/, /^(\d{2})(BH)([\d•X*]{4})([A-Z]{1,2})$/];
 
 /**
  * A registration number as a number plate: black on white in both themes, like the one on the car, with

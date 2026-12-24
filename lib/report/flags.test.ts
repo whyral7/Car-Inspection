@@ -24,7 +24,7 @@ describe("plate masking", () => {
   it("hides the middle of the number on anything public", () => {
     expect(maskReg("MH12AB1234")).toBe("MH12AB••34");
     expect(maskReg("DL3CAB1234")).toBe("DL3CAB••34");
-    expect(forPublic(sampleReportView()).car.regNumber).not.toMatch(/1234/);
+    expect(forPublic(sampleReportView()).car.regNumber).not.toMatch(/\d{2}$/);
   });
 
   it("leaves very short numbers alone", () => {

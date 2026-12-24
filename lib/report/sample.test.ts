@@ -11,7 +11,7 @@ describe("sample report", () => {
     expect(view.scoreText).toBe("8.1");
     expect(view.findings).toHaveLength(3);
     expect(view.photos).toHaveLength(20);
-    expect(view.car.regNumber).toBe("MH12AB••34");
+    expect(view.car.regNumber).toBe("DL2CAX••••");
   });
 
   it("is the same car as the card on the landing page", () => {

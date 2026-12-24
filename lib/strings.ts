@@ -58,10 +58,10 @@ export const en = {
     ctaNote: "No card needed. Log in with your mobile number.",
     sample: "See a sample report",
     preview: {
-      dealer: "Sharma Motors",
-      city: "Pune",
-      reg: "MH12AB1234",
-      car: "2019 Skoda Octavia L&K",
+      dealer: "Viral Gupta",
+      city: "Sector-45, Noida",
+      reg: "DL2CAX••••",
+      car: "2017 Skoda Octavia 1.8 TSI Style AT",
       score: "8.1",
       outOf: "/10",
       grade: "Very good",
@@ -116,7 +116,7 @@ export const en = {
 
   sampleReport: {
     metaTitle: "Sample inspection report",
-    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the owner, price and checks are made up. A real report has the ${photos} photos you take.`,
+    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the checklist, engine scan, ownership and papers are made up. A real report has the ${photos} photos you take.`,
     cta: "Make your own: start free",
     /** The sample's notes. The damage and warning light notes describe what can be seen in its photos. */
     data: {
@@ -124,7 +124,7 @@ export const en = {
       scratchRear: { location: "Rear bumper, left side", note: "Paint scuffed along the crease above the reflector. The bumper is not cracked." },
       warningLight: { location: "Instrument panel", note: "An amber warning triangle is lit on the dials. Ask the seller which message it shows." },
       dentDoor: { location: "Front-left door, low down", note: "Small shallow dent just above the crease. The paint is not broken." },
-      price: "2019 Skoda Octavia L&K cars with about 1 lakh km are listed for ₹15 lakh to ₹17 lakh in Pune, and usually sell a little below that.",
+      price: "2017 Skoda Octavia 1.8 TSI automatics with about 1 lakh km are listed for ₹8.2 lakh to ₹9 lakh around Delhi, and usually sell a little below that.",
     },
   },
 

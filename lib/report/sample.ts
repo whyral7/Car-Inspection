@@ -4,8 +4,9 @@ import type { ScanResult } from "@/lib/obd/scan";
 import { en, type Strings } from "@/lib/strings";
 import { buildReportView, forPublic, type ReportInput } from "./view";
 
-// Made-up report for the landing page's "See a sample report". Built through the same buildReportView
-// as real reports, so it always matches what buyers get. The photos are of a real Skoda Octavia with its number
+// Sample report for the landing page's "See a sample report". Built through the same buildReportView
+// as real reports, so it always matches what buyers get. The car and the person sharing it are real and shown
+// with the owner's permission. Its number is stored already hidden: never put the full one here. The photos have the
 // plate covered; the four angles nobody has shot yet are renders (brand/photos). The reading on the dials, the
 // three notes and the photos belong together: change one and the others have to follow.
 
@@ -13,10 +14,10 @@ export const samplePhoto = (key: AngleKey) => `/sample/${key}.webp`;
 /** The small copy, for grids and lists. */
 export const sampleThumb = (key: AngleKey) => `/sample/small/${key}.webp`;
 
-/** A healthy car's scan, so the sample shows the section. Made up, like the owner and the price. */
+/** A healthy car's scan, so the sample shows the section. Made up, like the checklist, the ownership and the papers. */
 const SCAN: ScanResult = {
   version: 1,
-  scannedAt: "2026-10-18T06:20:00.000Z",
+  scannedAt: "2026-12-24T06:20:00.000Z",
   demo: false,
   adapter: { kind: "serial", name: null, version: "ELM327 v1.5", protocol: "6" },
   vin: null,
@@ -46,42 +47,42 @@ const sampleInput = (t: Strings): ReportInput => {
   return {
     slug: null,
     code: null,
-    publishedAt: "2026-10-18T06:30:00.000Z",
+    publishedAt: "2026-12-24T06:30:00.000Z",
     dealer: {
-      user_type: "dealer",
-      business_name: "Sharma Motors",
-      owner_name: "Rajesh Sharma",
+      user_type: "car_owner",
+      business_name: null,
+      owner_name: "Viral Gupta",
       phone: null, // no contact buttons on the sample
-      city: "Pune",
-      address: "Baner Road, Pune",
+      city: "Sector-45, Noida",
+      address: null,
       logoUrl: null,
     },
     car: {
-      reg_number: "MH12AB1234",
+      reg_number: "DL2CAX••••",
       make: "Skoda",
       model: "Octavia",
-      variant: "L&K",
+      variant: "1.8 TSI Style AT",
       fuel: "petrol",
       transmission: "automatic",
-      year: 2019,
+      year: 2017,
       owners: 1,
       insurance_valid_upto: "2027-03-31",
       odometer_km: 1_08_513,
       status: "published",
       fromRc: true,
     },
-    photos: ANGLE_KEYS.map((key) => ({ id: `sample-${key}`, angle_key: key, url: samplePhoto(key), thumbUrl: sampleThumb(key), takenAt: "2026-10-18T06:05:00.000Z" })),
+    photos: ANGLE_KEYS.map((key) => ({ id: `sample-${key}`, angle_key: key, url: samplePhoto(key), thumbUrl: sampleThumb(key), takenAt: "2026-12-24T06:05:00.000Z" })),
     findings: [
       { type: "scratch", ...d.scratchRear, severity: "minor", accepted: true, photo_id: "sample-tyre_rl" },
       { type: "dent", ...d.dentDoor, severity: "minor", accepted: true, photo_id: "sample-left" },
       { type: "other", ...d.warningLight, severity: "minor", accepted: true, photo_id: "sample-odometer" },
     ],
     price: {
-      market_low_inr: 14_50_000,
-      market_high_inr: 16_50_000,
+      market_low_inr: 7_90_000,
+      market_high_inr: 8_70_000,
       summary: d.price,
       comparables: [],
-      searched_at: "2026-10-18T06:30:00.000Z",
+      searched_at: "2026-12-24T06:30:00.000Z",
     },
     scan: SCAN,
     checklist: CHECKLIST_KEYS.map((key) => ({ item_key: key, result: notOk[key]?.result ?? "ok", note: notOk[key]?.note ?? null })),
