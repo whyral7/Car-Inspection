@@ -1,11 +1,11 @@
 // The OBD2 scan as the report shows it. Plain facts from the car's computer: the check engine light, the
-// trouble codes, the self-tests and how far the car has driven since codes were cleared. It never changes
-// the condition score, and the VIN stays out of it.
+// trouble codes, the self-tests and how far the car has driven since codes were cleared. Stored
+// and pending codes also count in the condition score (lib/score.ts). The VIN stays out of it.
 import { formatDateTime } from "@/lib/format";
 import type { DtcStatus } from "@/lib/obd/dtc";
 import { dtcCategory, dtcTitle, isUrgentCode } from "@/lib/obd/dtc-codes";
 import { formatReading } from "@/lib/obd/format";
-import { activeCodeCount, summarise, type ScanResult } from "@/lib/obd/scan";
+import { activeCodeCount, summarise, uniqueCodes, type ScanResult } from "@/lib/obd/scan";
 import type { Strings } from "@/lib/strings";
 
 export type ReportScan = {
@@ -21,8 +21,6 @@ export type ReportScan = {
   scannedOn: string;
 };
 
-const RANK: Record<DtcStatus, number> = { stored: 0, pending: 1, permanent: 2 };
-
 export function buildReportScan(t: Strings, scan: ScanResult): ReportScan {
   const s = summarise(scan);
   const active = activeCodeCount(scan);
@@ -31,15 +29,7 @@ export function buildReportScan(t: Strings, scan: ScanResult): ReportScan {
   const history = new Map(scan.history.map((r) => [r.key, r]));
   const km = history.get("distance_since_clear")?.value;
 
-  // One row per code with its most serious status; a code is often stored and permanent at once.
-  const worst = new Map<string, DtcStatus>();
-  for (const c of scan.codes) {
-    const seen = worst.get(c.code);
-    if (!seen || RANK[c.status] < RANK[seen]) worst.set(c.code, c.status);
-  }
-  const codes = [...worst]
-    .sort((a, b) => RANK[a[1]] - RANK[b[1]])
-    .map(([code, status]) => ({ code, status, title: dtcTitle(code) ?? t.obd.categories[dtcCategory(code)], statusLabel: t.obd.status[status] }));
+  const codes = uniqueCodes(scan.codes).map(({ code, status }) => ({ code, status, title: dtcTitle(code) ?? t.obd.categories[dtcCategory(code)], statusLabel: t.obd.status[status] }));
 
   const monitors = scan.readiness?.monitors.filter((m) => m.status !== "unsupported") ?? [];
   const rows: ReportScan["rows"] = [];

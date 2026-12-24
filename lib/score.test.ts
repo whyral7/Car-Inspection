@@ -29,6 +29,14 @@ describe("conditionScore", () => {
     expect(conditionScore({ findings: [f("moderate")], checklist: [c("attention"), c("fail")] })).toBe(7.9);
   });
 
+  it("subtracts 1.0 per stored fault code and 0.3 per pending one; a repaired one costs nothing", () => {
+    expect(conditionScore({ findings: [], checklist: [], codes: [{ status: "stored" }] })).toBe(9);
+    expect(conditionScore({ findings: [], checklist: [], codes: [{ status: "pending" }] })).toBe(9.7);
+    expect(conditionScore({ findings: [], checklist: [], codes: [{ status: "permanent" }] })).toBe(10);
+    expect(conditionScore({ findings: many(3, f("minor")), checklist: [], codes: many(2, { status: "stored" as const }) })).toBe(7.1);
+    expect(conditionScore({ findings: [], checklist: [], codes: many(40, { status: "stored" as const }) })).toBe(1);
+  });
+
   it("clamps at 1.0 however much is wrong", () => {
     expect(conditionScore({ findings: many(6, f("major")), checklist: [] })).toBe(1);
     expect(conditionScore({ findings: many(20, f("major")), checklist: many(19, c("fail")) })).toBe(1);

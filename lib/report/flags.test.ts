@@ -1,22 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { hi } from "@/lib/strings.hi";
-import { sampleReportView } from "./sample";
-import { applyHidden, dealerPlace, forPublic, maskReg, redFlags } from "./view";
+import { en, type Strings } from "@/lib/strings";
+import { sampleInput, sampleReportView } from "./sample";
+import { applyHidden, buildReportView, dealerPlace, forPublic, maskReg, redFlags } from "./view";
+
+/** The sample car with one key missing. */
+const oneKey = (t: Strings) => {
+  const input = sampleInput(t);
+  return buildReportView({ ...input, checklist: input.checklist.map((c) => (c.item_key === "spare_key" ? { ...c, result: "fail" as const, note: "Only one key." } : c)) }, [], undefined, t);
+};
 
 describe("red flags", () => {
   it("lists failed checks and major damage above the score", () => {
-    const flags = redFlags(sampleReportView());
-    expect(flags.map((f) => f.title)).toContain("Spare key");
-    expect(flags.find((f) => f.title === "Spare key")?.body).toBe("Only one key comes with the car.");
+    const flags = redFlags(oneKey(en));
+    expect(flags.map((f) => f.title)).toEqual(["2 trouble codes", "Spare key"]);
+    expect(flags.find((f) => f.title === "Spare key")?.body).toBe("Only one key.");
   });
 
   it("never shows a flag from a section the dealer hid", () => {
-    const view = applyHidden(sampleReportView(), ["checklist", "documents", "findings"]);
+    const view = applyHidden(oneKey(en), ["checklist", "documents", "findings", "scan"]);
     expect(redFlags(view)).toEqual([]);
   });
 
   it("uses the reader's language", () => {
-    expect(redFlags(sampleReportView(hi)).map((f) => f.title)).toContain("दूसरी चाबी");
+    expect(redFlags(oneKey(hi)).map((f) => f.title)).toContain("दूसरी चाबी");
   });
 });
 
@@ -24,7 +31,7 @@ describe("plate masking", () => {
   it("hides the middle of the number on anything public", () => {
     expect(maskReg("MH12AB1234")).toBe("MH12AB••34");
     expect(maskReg("DL3CAB1234")).toBe("DL3CAB••34");
-    expect(forPublic(sampleReportView()).car.regNumber).not.toMatch(/1234/);
+    expect(forPublic(sampleReportView()).car.regNumber).not.toMatch(/\d{2}$/);
   });
 
   it("leaves very short numbers alone", () => {

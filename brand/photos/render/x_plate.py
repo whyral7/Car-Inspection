@@ -25,10 +25,10 @@ def txt(s,x,y,size,w=None,al_='LEFT',up_=.0007):
 def bar(x,y,w,h_):
     bpy.ops.mesh.primitive_cube_add(size=1);b=bpy.context.object;b.data.materials.append(ink);b.matrix_world=BASE@Matrix.Translation((x,y,.0007))@Matrix.Diagonal((w,h_,.0002,1))
 txt('MADE IN INDIA',0,.0185,.0062,al_='CENTER');bar(0,.0135,.080,.0004)
-txt('CHASSIS NO.',-.040,.0098,.0036);txt('TMK19SAMPLE001234',-.040,.0036,.0088)
+txt('CHASSIS NO.',-.040,.0098,.0036);txt('TMK17SAMPLE001234',-.040,.0036,.0088)
 bar(0,-.0022,.080,.0003)
-txt('ENGINE NO.',-.040,-.0062,.0036);txt('T20 001234',-.040,-.0112,.0062);txt('GVW',.012,-.0062,.0036);txt('1950 KG',.012,-.0112,.0062)
-bar(0,-.0158,.080,.0003);txt('PAINT  WHITE',-.040,-.0196,.0036);txt('YEAR  2019',.012,-.0196,.0036)
+txt('ENGINE NO.',-.040,-.0062,.0036);txt('T18 001234',-.040,-.0112,.0062);txt('GVW',.012,-.0062,.0036);txt('1950 KG',.012,-.0112,.0062)
+bar(0,-.0158,.080,.0003);txt('PAINT  WHITE',-.040,-.0196,.0036);txt('YEAR  2017',.012,-.0196,.0036)
 for a in(-1,1):
     for c in(-1,1):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.0021,segments=24,ring_count=12);b=bpy.context.object;b.data.materials.append(al);bpy.ops.object.shade_smooth();b.matrix_world=BASE@Matrix.Translation((a*.0435,c*.0225,.0006))@Matrix.Diagonal((1,1,.55,1))

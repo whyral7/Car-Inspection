@@ -11,10 +11,10 @@ import { appBaseUrl } from "@/lib/url";
 
 export type ScanSaveResult = { ok: true } | { ok: false; error: string };
 
-/** The report shows the scan at once, so a published report's PDF is rebuilt after the response. */
+/** The scan shows on the report and counts in the score, so every screen with a score is refreshed and a published report's PDF is rebuilt after the response. */
 async function refreshReport(carId: string) {
   const baseUrl = await appBaseUrl();
-  revalidatePath(`/app/cars/${carId}/report`);
+  revalidatePath("/app", "layout");
   after(() => ensureReportPdf(carId, baseUrl).catch((error: unknown) => console.error(`[scan] car=${carId} PDF build failed`, error)));
 }
 

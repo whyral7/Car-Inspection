@@ -105,12 +105,12 @@ report screen, which opens the scanner with that car already chosen. Demo scans 
 the server action and the table.
 
 - Stored in `obd_scans` (one row per car, the latest scan replaces the last; RLS like the rest), checked with
-  `scanResultSchema` on the way in and out. Until migration `20261224001000_obd_scans.sql` is applied, reports
-  open as before and saving a scan says it couldn't.
+  `scanResultSchema` on the way in and out.
 - `lib/report/scan.ts` turns it into what buyers read, on the page and in the PDF: check engine light, codes,
   self-tests, distance since codes were cleared, battery voltage. The VIN is never shown.
 - Stored codes and a lit check engine light are a red flag; a pending code, or codes cleared a short drive ago,
-  an amber one. The condition score doesn't change: it covers photos and the checklist only.
+  an amber one. Each stored code also takes 1.0 off
+  the condition score and each pending one 0.3 (`lib/score.ts`), even when the section is hidden.
 - The owner can hide the section, like the price.
 - The scan comes from the user's own phone, like the checklist. Checking its VIN against the chassis photo is
   still to do.

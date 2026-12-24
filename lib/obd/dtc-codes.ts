@@ -87,6 +87,7 @@ const titles: Record<string, string> = {
   P0441: "EVAP system incorrect purge flow",
   P0442: "EVAP system small leak",
   P0443: "EVAP purge control valve circuit",
+  P0444: "EVAP purge valve circuit open",
   P0446: "EVAP vent control circuit",
   P0455: "EVAP system large leak",
   P0456: "EVAP system very small leak",

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ScanResult } from "@/lib/obd/scan";
+import { storedCodes, type ScanResult } from "@/lib/obd/scan";
 import { en } from "@/lib/strings";
 import { hi } from "@/lib/strings.hi";
-import { sampleReportView } from "./sample";
+import { sampleInput, sampleReportView } from "./sample";
 import { buildReportScan } from "./scan";
-import { applyHidden, forPublic, redFlags } from "./view";
+import { applyHidden, buildReportView, forPublic, redFlags, type ReportSection } from "./view";
 
 const scan = (over: Partial<ScanResult> = {}): ScanResult => ({
   version: 1,
@@ -51,18 +51,34 @@ describe("buildReportScan", () => {
 });
 
 describe("the scan on a report", () => {
-  const view = forPublic(sampleReportView());
-  it("adds a flag only when there is something to check, and leaves the score alone", () => {
+  const view = { ...forPublic(sampleReportView()), scan: buildReportScan(en, scan()) };
+  it("adds a flag only when there is something to check", () => {
     expect(redFlags(view).some((f) => f.key === "scan")).toBe(false);
     const bad = { ...view, scan: buildReportScan(en, scan({ codes: [{ code: "P0420", status: "stored" }] })) };
     expect(redFlags(bad)[0]).toMatchObject({ key: "scan", tone: "fail", title: "1 trouble code" });
     expect(redFlags(bad)[0].body).toContain("P0420");
-    expect(bad.score).toBe(view.score);
+  });
+
+  it("counts in the score, hidden or not", () => {
+    const score = (codes: ScanResult["codes"], hidden: ReportSection[] = []) => buildReportView({ ...sampleInput(en), findings: [], scan: scan({ codes }) }, hidden).score;
+    expect(score([])).toBe(10);
+    expect(score([{ code: "P0420", status: "stored" }])).toBe(9);
+    expect(score([{ code: "P0420", status: "stored" }], ["scan"])).toBe(9);
+    // The same fault, stored and permanent, counts once.
+    expect(score([{ code: "P0420", status: "permanent" }, { code: "P0420", status: "stored" }, { code: "P0171", status: "pending" }])).toBe(8.7);
   });
 
   it("disappears with its flag when the owner hides it", () => {
     const hidden = applyHidden({ ...view, scan: buildReportScan(en, scan({ codes: [{ code: "P0420", status: "stored" }] })) }, ["scan"]);
     expect(hidden.scan).toBeNull();
     expect(redFlags(hidden).some((f) => f.key === "scan")).toBe(false);
+  });
+});
+
+describe("storedCodes", () => {
+  it("reads the codes of a saved scan, and none from anything else", () => {
+    expect(storedCodes([{ code: "P0420", status: "permanent" }, { code: "P0420", status: "stored" }])).toEqual([{ code: "P0420", status: "stored" }]);
+    expect(storedCodes(null)).toEqual([]);
+    expect(storedCodes([{ code: "nope", status: "stored" }])).toEqual([]);
   });
 });

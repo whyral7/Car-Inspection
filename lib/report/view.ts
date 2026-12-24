@@ -8,7 +8,7 @@ import { adjustedRange, type Comparable } from "@/lib/price/estimate";
 import { ANGLES, isAngleKey, type AngleKey } from "@/lib/photos/angles";
 import { conditionScore, formatScore, scoreBand, type ScoreBand } from "@/lib/score";
 import { en, type Strings } from "@/lib/strings";
-import type { ScanResult } from "@/lib/obd/scan";
+import { uniqueCodes, type ScanResult } from "@/lib/obd/scan";
 import type { CarRow, ChecklistResult, FindingRow, FindingType, Severity, UserType } from "@/lib/supabase/database.types";
 import { displayName } from "@/lib/user-type";
 import { buildReportScan, type ReportScan } from "./scan";
@@ -139,7 +139,7 @@ function checkItem(t: Strings, key: ChecklistKey, row: ReportInput["checklist"][
 
 /**
  * Builds the full report and then drops the hidden sections. The score always counts every accepted
- * note and checklist answer, hidden or not. Notes the dealer hasn't accepted never appear.
+ * note, checklist answer and fault code, hidden or not. Notes the dealer hasn't accepted never appear.
  */
 /** `t` picks the language; the PDF and share image always use English. */
 export function buildReportView(input: ReportInput, hidden: readonly ReportSection[] = [], now = new Date(), t: Strings = en): ReportView {
@@ -211,7 +211,7 @@ export function buildReportView(input: ReportInput, hidden: readonly ReportSecti
     { text: car.owners ? t.cars.ownerOrdinal(car.owners) : null },
   ].filter((f): f is { text: string; reading?: boolean } => Boolean(f.text));
 
-  const score = conditionScore({ findings: input.findings, checklist: input.checklist });
+  const score = conditionScore({ findings: input.findings, checklist: input.checklist, codes: input.scan ? uniqueCodes(input.scan.codes) : [] });
   const price = input.price ? buildPrice(t, input.price, score, car.status !== "draft") : null;
 
   const full: ReportView = {

@@ -51,9 +51,7 @@ export async function loadReport(client: Client, carId: string, { signUrls = tru
     bucket.list(`cars/${carId}`, { limit: 100 }),
     bucket.list(`cars/${carId}/small`, { limit: 100 }),
   ]);
-  for (const res of [profileRes, photosRes, findingsRes, checklistRes, reportRes, priceRes]) if (res.error) throw res.error;
-  // An extra: the report still opens without it.
-  if (scanRes.error) console.error(`[report] car=${carId} OBD2 scan not read`, scanRes.error.code);
+  for (const res of [profileRes, photosRes, findingsRes, checklistRes, reportRes, priceRes, scanRes]) if (res.error) throw res.error;
   const profile = profileRes.data!;
   // Logos are for dealers only. A logo left over from before switching type is never shown.
   const logoPath = profile.user_type === "dealer" || profile.user_type === null ? profile.logo_path : null;

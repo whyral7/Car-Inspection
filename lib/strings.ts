@@ -58,13 +58,13 @@ export const en = {
     ctaNote: "No card needed. Log in with your mobile number.",
     sample: "See a sample report",
     preview: {
-      dealer: "Sharma Motors",
-      city: "Pune",
-      reg: "MH12AB1234",
-      car: "2019 Skoda Octavia L&K",
-      score: "8.1",
+      dealer: "Viral Gupta",
+      city: "Sector-45, Noida",
+      reg: "DL2CAX••••",
+      car: "2017 Skoda Octavia 1.8 TSI Style AT",
+      score: "7.1",
       outOf: "/10",
-      grade: "Very good",
+      grade: "Good",
       lines: (photos: number, checks: number) => [`${photos} photos, each one enlargeable`, `${checks}-point checklist`, "RC details matched"],
     },
     reportTitle: "The whole car on one page.",
@@ -116,15 +116,14 @@ export const en = {
 
   sampleReport: {
     metaTitle: "Sample inspection report",
-    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the owner, price and checks are made up. A real report has the ${photos} photos you take.`,
+    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the checklist answers are made up. A real report has the ${photos} photos you take.`,
     cta: "Make your own: start free",
     /** The sample's notes. The damage and warning light notes describe what can be seen in its photos. */
     data: {
-      spareKey: "Only one key comes with the car.",
       scratchRear: { location: "Rear bumper, left side", note: "Paint scuffed along the crease above the reflector. The bumper is not cracked." },
       warningLight: { location: "Instrument panel", note: "An amber warning triangle is lit on the dials. Ask the seller which message it shows." },
       dentDoor: { location: "Front-left door, low down", note: "Small shallow dent just above the crease. The paint is not broken." },
-      price: "2019 Skoda Octavia L&K cars with about 1 lakh km are listed for ₹15 lakh to ₹17 lakh in Pune, and usually sell a little below that.",
+      price: "2017 Skoda Octavia 1.8 TSI automatics with about 1 lakh km are listed for ₹8.2 lakh to ₹9 lakh around Delhi, and usually sell a little below that.",
     },
   },
 
@@ -362,7 +361,7 @@ export const en = {
     checklistProgress: (done: number, total: number) => `${done} of ${total} checked`,
     score: "Condition score",
     scoreOutOf: "/10",
-    scoreHint: "From accepted damage notes and the checklist. Updates as you go.",
+    scoreHint: "From accepted damage notes, the checklist and the engine scan, if you add one. Updates as you go.",
     odometer: "Odometer",
     km: (n: number) => `${new Intl.NumberFormat("en-IN").format(n)} km`,
     reviewFindings: "Review damage notes",
@@ -587,7 +586,7 @@ export const en = {
     },
     scan: {
       title: "Engine scan",
-      intro: "Have an OBD2 scanner? Show buyers the check engine light, trouble codes and self-tests on the report.",
+      intro: "Have an OBD2 scanner? Show buyers the check engine light, trouble codes and self-tests on the report. Fault codes lower the score.",
       add: "Scan with OBD2",
       again: "Scan again",
       remove: "Remove the scan",
@@ -726,7 +725,7 @@ export const en = {
     inspectedOn: (date: string) => `Inspected ${date}`,
     scoreHowTitle: "How the score works",
     scoreHow:
-      "Every car starts at 10. Each accepted damage note takes off 0.3 (minor), 0.8 (moderate) or 1.5 (major). Each checklist item rated Attention takes off 0.3, and each Fail 1.0. 9.0 to 10 is Excellent, 7.5 to 8.9 Very good, 6.0 to 7.4 Good, 4.5 to 5.9 Below average, under 4.5 Poor.",
+      "Every car starts at 10. Each accepted damage note takes off 0.3 (minor), 0.8 (moderate) or 1.5 (major). Each checklist item rated Attention takes off 0.3, and each Fail 1.0. If an engine scan was added, each stored fault code takes off 1.0 and each pending one 0.3. 9.0 to 10 is Excellent, 7.5 to 8.9 Very good, 6.0 to 7.4 Good, 4.5 to 5.9 Below average, under 4.5 Poor.",
     close: "Close",
     previous: "Previous photo",
     next: "Next photo",
@@ -1083,7 +1082,7 @@ export const en = {
       add: "Add to a car's report",
       addTo: (reg: string) => `Add to ${reg}'s report`,
       pick: "Which car did you scan?",
-      pickBody: "The scan goes on that car's report and replaces any earlier one.",
+      pickBody: "The scan goes on that car's report and replaces any earlier one. Fault codes lower the score.",
       noCars: "Add a car first",
       added: (reg: string) => `Scan added to ${reg}'s report.`,
       open: "Added. Open the report",
