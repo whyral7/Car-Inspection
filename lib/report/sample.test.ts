@@ -1,15 +1,15 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ANGLE_KEYS } from "@/lib/photos/angles";
+import { ANGLE_KEYS, guidePhoto } from "@/lib/photos/angles";
 import { en } from "@/lib/strings";
 import { hi } from "@/lib/strings.hi";
-import { samplePhoto, sampleReportView } from "./sample";
+import { samplePhoto, sampleReportView, sampleThumb } from "./sample";
 
 describe("sample report", () => {
   it("matches the numbers promised on the landing page", () => {
     const view = sampleReportView();
-    expect(view.scoreText).toBe("8.4");
-    expect(view.findings).toHaveLength(2);
+    expect(view.scoreText).toBe("8.1");
+    expect(view.findings).toHaveLength(3);
     expect(view.photos).toHaveLength(20);
     expect(view.car.regNumber).toBe("MH12AB••34");
   });
@@ -19,6 +19,6 @@ describe("sample report", () => {
   });
 
   it("has a photo file for every angle", () => {
-    for (const key of ANGLE_KEYS) expect(existsSync(`public${samplePhoto(key)}`), key).toBe(true);
+    for (const key of ANGLE_KEYS) for (const file of [samplePhoto(key), sampleThumb(key), guidePhoto(key)]) expect(existsSync(`public${file}`), file).toBe(true);
   });
 });

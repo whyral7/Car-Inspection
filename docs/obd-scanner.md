@@ -98,9 +98,21 @@ dev server (cleartext is allowed only for http URLs); `CAP_DEBUG=1` turns on `ch
 - Postel: Hindi and English, any adapter type, any OBD protocol; errors say what to do next.
 - Von Restorff: the one highlight badge marks demo data.
 
-## Report integration (later)
+## On the report
 
-`ScanResult` is plain JSON validated by `scanResultSchema`, so it can be stored per car (an `obd_scans`
-table, RLS like the rest) and shown as a report section: check engine light, codes, readiness and
-"codes cleared N km ago". The VIN from the scan can be checked against the chassis photo.
+A scan can go on a car's report: "Add to a car's report" on the scan results, or "Scan with OBD2" on the
+report screen, which opens the scanner with that car already chosen. Demo scans are refused in the browser,
+the server action and the table.
+
+- Stored in `obd_scans` (one row per car, the latest scan replaces the last; RLS like the rest), checked with
+  `scanResultSchema` on the way in and out. Until migration `20261224001000_obd_scans.sql` is applied, reports
+  open as before and saving a scan says it couldn't.
+- `lib/report/scan.ts` turns it into what buyers read, on the page and in the PDF: check engine light, codes,
+  self-tests, distance since codes were cleared, battery voltage. The VIN is never shown.
+- Stored codes and a lit check engine light are a red flag; a pending code, or codes cleared a short drive ago,
+  an amber one. The condition score doesn't change: it covers photos and the checklist only.
+- The owner can hide the section, like the price.
+- The scan comes from the user's own phone, like the checklist. Checking its VIN against the chassis photo is
+  still to do.
+
 `/api/obd/guidance` already accepts a `carId` for make, model, year and fuel.

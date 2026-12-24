@@ -61,8 +61,8 @@ export const en = {
       dealer: "Sharma Motors",
       city: "Pune",
       reg: "MH12AB1234",
-      car: "2021 Skoda Octavia L&K",
-      score: "8.4",
+      car: "2019 Skoda Octavia L&K",
+      score: "8.1",
       outOf: "/10",
       grade: "Very good",
       lines: (photos: number, checks: number) => [`${photos} photos, each one enlargeable`, `${checks}-point checklist`, "RC details matched"],
@@ -76,7 +76,7 @@ export const en = {
       { title: "Share on WhatsApp", body: "Send a report with a score out of 10, every photo and a PDF. It opens with one tap. No app needed." },
     ],
     anglesTitle: (photos: number) => `The same ${photos} photos for every car`,
-    anglesBody: "The app draws each angle before you shoot it, so nothing is skipped and two cars can be compared side by side.",
+    anglesBody: "The app shows you each angle before you shoot it, so nothing is skipped and two cars can be compared side by side.",
     whyTitle: "Who it's for",
     why: [
       { title: "Buying a car", body: "Inspect a car before you pay. Share the report with family or your mechanic." },
@@ -116,14 +116,15 @@ export const en = {
 
   sampleReport: {
     metaTitle: "Sample inspection report",
-    banner: (photos: number) => `This is a sample with made-up details, and its pictures are computer-made. A real report has the ${photos} photos you take, which buyers can enlarge.`,
+    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the owner, price and checks are made up. A real report has the ${photos} photos you take.`,
     cta: "Make your own: start free",
-    /** The made-up findings on the sample, written the way a careful seller would write them. */
+    /** The sample's notes. The damage and warning light notes describe what can be seen in its photos. */
     data: {
       spareKey: "Only one key comes with the car.",
-      scratchRear: { location: "Rear bumper, lower left", note: "Surface scratch about 8 cm long. The plastic is not cracked." },
-      scuffDoor: { location: "Front-left door", note: "Scuff about 5 cm long near the handle." },
-      price: "2021 Skoda Octavia L&K cars with 40,000 to 60,000 km are listed for ₹18.5 lakh to ₹21 lakh in Pune, and usually sell a little below that.",
+      scratchRear: { location: "Rear bumper, left side", note: "Paint scuffed along the crease above the reflector. The bumper is not cracked." },
+      warningLight: { location: "Instrument panel", note: "An amber warning triangle is lit on the dials. Ask the seller which message it shows." },
+      dentDoor: { location: "Front-left door, low down", note: "Small shallow dent just above the crease. The paint is not broken." },
+      price: "2019 Skoda Octavia L&K cars with about 1 lakh km are listed for ₹15 lakh to ₹17 lakh in Pune, and usually sell a little below that.",
     },
   },
 
@@ -584,12 +585,23 @@ export const en = {
         failed: "The price estimate didn't run. Try again in a minute.",
       },
     },
+    scan: {
+      title: "Engine scan",
+      intro: "Have an OBD2 scanner? Show buyers the check engine light, trouble codes and self-tests on the report.",
+      add: "Scan with OBD2",
+      again: "Scan again",
+      remove: "Remove the scan",
+      removeTitle: "Remove the scan from this report?",
+      removeBody: "Buyers won't see it any more. It stays in Earlier scans on the phone you scanned with.",
+      removed: "Scan removed from the report.",
+    },
     sections: {
       photos: "Photos",
       findings: "Damage notes",
       checklist: "Checklist",
       documents: "Documents",
       price: "Price estimate",
+      scan: "Engine scan",
     },
     hiddenFromBuyers: "Hidden",
     shownToBuyers: "Shown",
@@ -665,6 +677,12 @@ export const en = {
       [`${ok} Pass`, attention ? `${attention} Attention` : "", fail ? `${fail} Fail` : ""].filter(Boolean).join(" · "),
     flagged: { attention: (items: string) => `Attention: ${items}`, fail: (items: string) => `Fail: ${items}` },
     documents: "Documents",
+    scan: {
+      title: "Engine scan (OBD2)",
+      battery: "Battery and charging",
+      clearedBody: "A fault can stay hidden until the car's self-tests finish. Ask the seller why codes were cleared.",
+      note: "Read from the car's own computer with an OBD2 scanner. It shows faults the car has recorded, not wear.",
+    },
     price: "Estimated market price",
     priceAdjusted: (market: string, adjustment: string | null, score: string) =>
       adjustment ? `Similar cars sell for ${market}. Adjusted ${adjustment} for this car's condition score of ${score}/10.` : `Similar cars sell for ${market}. This car's condition score of ${score}/10 is about average for its age.`,
@@ -810,7 +828,7 @@ export const en = {
     previous: "Previous",
     next: "Next",
     skip: "Skip",
-    noPhotoYet: "No photo yet",
+    example: "Example",
     status: {
       saved: "Saved",
       processing: "Preparing photo…",
@@ -1060,6 +1078,18 @@ export const en = {
     adapter: "Scanner",
     adapterKind: { serial: "Classic Bluetooth", ble: "Bluetooth LE", wifi: "Wi-Fi", demo: "Demo" },
     scannedAt: "Scanned",
+
+    report: {
+      add: "Add to a car's report",
+      addTo: (reg: string) => `Add to ${reg}'s report`,
+      pick: "Which car did you scan?",
+      pickBody: "The scan goes on that car's report and replaces any earlier one.",
+      noCars: "Add a car first",
+      added: (reg: string) => `Scan added to ${reg}'s report.`,
+      open: "Added. Open the report",
+      demo: "A demo scan can't go on a report. Scan a real car to add one.",
+      failed: "Couldn't save the scan. Check your internet and try again.",
+    },
 
     scanAgain: "Scan again",
     clear: "Clear codes",

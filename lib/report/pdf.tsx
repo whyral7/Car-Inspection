@@ -264,6 +264,33 @@ export function ReportPdf({ view, reportUrl, logo, images }: Props) {
           </View>
         ) : null}
 
+        {view.scan ? (
+          <View style={s.section}>
+            <View wrap={false}>
+              <SectionTitle title={t.publicReport.scan.title} aside={view.scan.scannedOn} />
+              <View style={[s.row, { borderBottomWidth: 0 }]}>
+                <VerdictChip
+                  chip={{ ...VERDICT_COLORS[view.scan.verdict], glyph: view.scan.verdict }}
+                  label={t.checklist.results[view.scan.verdict === "pass" ? "ok" : view.scan.verdict]}
+                />
+                <Text style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: 600 }}>{view.scan.headline}</Text>
+                  {`. ${view.scan.light}.${view.scan.cleared ? ` ${view.scan.cleared.title}. ${view.scan.cleared.body}` : ""}`}
+                </Text>
+              </View>
+              {view.scan.rows.length > 0 ? <Details rows={view.scan.rows} /> : null}
+            </View>
+            {view.scan.codes.map((c) => (
+              <View key={c.code} style={s.row} wrap={false}>
+                <Text style={{ fontWeight: 600, width: 44 }}>{c.code}</Text>
+                <Text style={{ flex: 1 }}>{c.title}</Text>
+                <Text style={s.muted}>{c.statusLabel}</Text>
+              </View>
+            ))}
+            <Text style={[s.small, s.muted, { marginTop: 4 }]}>{t.publicReport.scan.note}</Text>
+          </View>
+        ) : null}
+
         {view.price ? (
           <View style={s.section}>
             {/* The range, how it was reached and its caveat stay together. */}
