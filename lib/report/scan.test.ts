@@ -51,7 +51,7 @@ describe("buildReportScan", () => {
 });
 
 describe("the scan on a report", () => {
-  const view = forPublic(sampleReportView());
+  const view = { ...forPublic(sampleReportView()), scan: buildReportScan(en, scan()) };
   it("adds a flag only when there is something to check, and leaves the score alone", () => {
     expect(redFlags(view).some((f) => f.key === "scan")).toBe(false);
     const bad = { ...view, scan: buildReportScan(en, scan({ codes: [{ code: "P0420", status: "stored" }] })) };

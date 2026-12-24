@@ -8,8 +8,9 @@ import { samplePhoto, sampleReportView, sampleThumb } from "./sample";
 describe("sample report", () => {
   it("matches the numbers promised on the landing page", () => {
     const view = sampleReportView();
-    expect(view.scoreText).toBe("8.1");
+    expect(view.scoreText).toBe("9.1");
     expect(view.findings).toHaveLength(3);
+    expect(view.scan?.codes.map((c) => c.code)).toEqual(["P0444", "P0420"]);
     expect(view.photos).toHaveLength(20);
     expect(view.car.regNumber).toBe("DL2CAX••••");
   });

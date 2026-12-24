@@ -62,9 +62,9 @@ export const en = {
       city: "Sector-45, Noida",
       reg: "DL2CAX••••",
       car: "2017 Skoda Octavia 1.8 TSI Style AT",
-      score: "8.1",
+      score: "9.1",
       outOf: "/10",
-      grade: "Very good",
+      grade: "Excellent",
       lines: (photos: number, checks: number) => [`${photos} photos, each one enlargeable`, `${checks}-point checklist`, "RC details matched"],
     },
     reportTitle: "The whole car on one page.",
@@ -116,11 +116,10 @@ export const en = {
 
   sampleReport: {
     metaTitle: "Sample inspection report",
-    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the checklist, engine scan, ownership and papers are made up. A real report has the ${photos} photos you take.`,
+    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the checklist answers, ownership and papers are made up. A real report has the ${photos} photos you take.`,
     cta: "Make your own: start free",
     /** The sample's notes. The damage and warning light notes describe what can be seen in its photos. */
     data: {
-      spareKey: "Only one key comes with the car.",
       scratchRear: { location: "Rear bumper, left side", note: "Paint scuffed along the crease above the reflector. The bumper is not cracked." },
       warningLight: { location: "Instrument panel", note: "An amber warning triangle is lit on the dials. Ask the seller which message it shows." },
       dentDoor: { location: "Front-left door, low down", note: "Small shallow dent just above the crease. The paint is not broken." },

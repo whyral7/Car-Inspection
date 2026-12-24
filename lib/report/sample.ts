@@ -1,4 +1,4 @@
-import { CHECKLIST_KEYS, type ChecklistKey } from "@/lib/checklist";
+import { CHECKLIST_KEYS } from "@/lib/checklist";
 import { ANGLE_KEYS, type AngleKey } from "@/lib/photos/angles";
 import type { ScanResult } from "@/lib/obd/scan";
 import { en, type Strings } from "@/lib/strings";
@@ -14,36 +14,32 @@ export const samplePhoto = (key: AngleKey) => `/sample/${key}.webp`;
 /** The small copy, for grids and lists. */
 export const sampleThumb = (key: AngleKey) => `/sample/small/${key}.webp`;
 
-/** A healthy car's scan, so the sample shows the section. Made up, like the checklist, the ownership and the papers. */
+/**
+ * The two engine codes a workshop scanner read from this car, with its battery reading. Only what that screen
+ * showed is here: no self-tests, no distance since codes were cleared. The check engine light is off in the
+ * dials photo. The VIN is left out on purpose.
+ */
 const SCAN: ScanResult = {
   version: 1,
   scannedAt: "2026-12-24T06:20:00.000Z",
   demo: false,
-  adapter: { kind: "serial", name: null, version: "ELM327 v1.5", protocol: "6" },
+  adapter: { kind: "ble", name: null, version: "", protocol: "" },
   vin: null,
-  readiness: {
-    milOn: false,
-    dtcCount: 0,
-    ignition: "spark",
-    monitors: (["misfire", "fuel_system", "components", "catalyst", "evap", "o2_sensor", "o2_heater", "egr_vvt"] as const).map((key) => ({ key, status: "complete" as const })),
-  },
-  codes: [],
-  freezeFrame: null,
-  history: [
-    { key: "warmups_since_clear", value: 214 },
-    { key: "distance_since_clear", value: 6_420 },
+  readiness: { milOn: false, dtcCount: 2, ignition: "spark", monitors: [] },
+  codes: [
+    { code: "P0444", status: "stored" },
+    { code: "P0420", status: "stored" },
   ],
-  snapshot: [{ key: "module_voltage", value: 14.1 }],
-  batteryVoltage: 14.1,
+  freezeFrame: null,
+  history: [],
+  snapshot: [{ key: "module_voltage", value: 14 }],
+  batteryVoltage: 14,
   supportedPids: [],
 };
 
 // The sample's own words (notes, places on the car) come from the strings, so a Hindi reader sees a Hindi sample.
-const sampleInput = (t: Strings): ReportInput => {
+export const sampleInput = (t: Strings): ReportInput => {
   const d = t.sampleReport.data;
-  const notOk: Partial<Record<ChecklistKey, { result: "attention" | "fail" | "na"; note: string | null }>> = {
-    spare_key: { result: "fail", note: d.spareKey },
-  };
   return {
     slug: null,
     code: null,
@@ -85,7 +81,7 @@ const sampleInput = (t: Strings): ReportInput => {
       searched_at: "2026-12-24T06:30:00.000Z",
     },
     scan: SCAN,
-    checklist: CHECKLIST_KEYS.map((key) => ({ item_key: key, result: notOk[key]?.result ?? "ok", note: notOk[key]?.note ?? null })),
+    checklist: CHECKLIST_KEYS.map((key) => ({ item_key: key, result: "ok" as const, note: null })),
   };
 };
 
