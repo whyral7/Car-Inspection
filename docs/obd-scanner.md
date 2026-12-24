@@ -96,7 +96,7 @@ dev server (cleartext is allowed only for http URLs); `CAP_DEBUG=1` turns on `ch
 - Jakob: codes, badges and folds look like the rest of Treadmark; Android's own device picker.
 - Peak-end: results open on one verdict (light on or off, number of codes), then any red flag.
 - Postel: Hindi and English, any adapter type, any OBD protocol; errors say what to do next.
-- Von Restorff: the one sandstone badge marks demo data.
+- Von Restorff: the one highlight badge marks demo data.
 
 ## Report integration (later)
 

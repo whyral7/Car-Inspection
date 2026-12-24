@@ -18,7 +18,7 @@ Treadmark writes like an inspector signing a report: the reading first, then wha
 - Rhetorical or hook questions; questions only in forms.
 
 ## Form
-- Sentence case everywhere, buttons included. Capitals only for the wordmark, overline labels, plates and report IDs.
+- Sentence case everywhere, buttons included. Capitals only for the wordmark, plates and report IDs.
 - One call to action, verb first, saying what happens: "Download report", "Book an inspection", "Verify this certificate".
 - "You" for the reader; "we" only when Treadmark takes responsibility.
 - Formats: ₹4,85,000 · ₹5.60–5.85 lakh · 48,320 km · 9 Nov 2026 · 2.1 mm · 118 µm.
