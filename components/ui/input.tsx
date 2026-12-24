@@ -6,8 +6,8 @@ import { AlertIcon, ChevronDownIcon } from "@/components/icons";
 export const inputClass =
   "block min-h-[var(--input-height)] w-full rounded-md border border-input-border bg-input-bg px-[var(--input-padding-x)] text-input-fg transition-[border-color] [font:var(--input-font)] placeholder:text-input-placeholder hover:border-input-border-hover focus:border-input-border-focus disabled:bg-input-disabled-bg disabled:opacity-[var(--button-disabled-opacity)] aria-invalid:border-2 aria-invalid:border-input-border-error";
 
-/** Registration and chassis numbers: mono, uppercase, spaced. Add autoCapitalize="characters". */
-export const plateInputClass = "uppercase tracking-[var(--tracking-wide)] [font:var(--input-plate-font)] placeholder:normal-case placeholder:tracking-normal placeholder:[font:var(--input-font)]";
+/** Registration and chassis numbers: strong, uppercase, spaced. Add autoCapitalize="characters". */
+export const plateInputClass = "uppercase tracking-[var(--tracking-plate)] [font:var(--input-plate-font)] placeholder:normal-case placeholder:tracking-normal placeholder:[font:var(--input-font)]";
 
 export function Label({ htmlFor, children, optional }: { htmlFor: string; children: ReactNode; optional?: string }) {
   return (
@@ -37,9 +37,9 @@ type FieldProps = {
   error?: string;
   hint?: ReactNode;
   prefix?: string;
-  /** Unit shown inside the field on the right, in mono: km, mm, µm, V. */
+  /** Unit shown inside the field on the right: km, mm, µm, V. */
   unit?: string;
-  /** Sets the value like a number plate (mono, uppercase, spaced). */
+  /** Sets the value like a number plate (strong, uppercase, spaced). */
   plate?: boolean;
   optional?: string;
 } & Omit<ComponentProps<"input">, "name" | "prefix">;

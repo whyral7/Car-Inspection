@@ -536,7 +536,7 @@ export function Scanner() {
         back={{ href: "/app", label: t.car.backToCars }}
         title={t.obd.results}
         meta={formatTimestamp(scan.scannedAt)}
-        aside={scan.demo ? <Badge tone="highlight" onPage className="self-start">{t.obd.demoBadge}</Badge> : undefined}
+        aside={scan.demo ? <Badge tone="highlight" className="self-start">{t.obd.demoBadge}</Badge> : undefined}
       />
       {!connected && <p className="-mt-3 type-body-sm text-text-muted">{t.obd.savedScan}</p>}
       <FormError message={error} />

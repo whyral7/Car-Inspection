@@ -48,7 +48,7 @@ export function LiveView({ elm, keys, initial, t, onError }: { elm: Elm327; keys
   return (
     <section aria-label={t.obd.liveTitle} className="flex flex-col gap-3">
       <p className="type-body-sm text-text-muted">{t.obd.liveHint}</p>
-      {/* Two columns at 360px: label above, big mono reading below, so numbers are readable at arm's length. */}
+      {/* Two columns at 360px: label above, big reading below, so numbers are readable at arm's length. */}
       <ul className="grid grid-cols-2 gap-2" aria-live="off">
         {keys.map((key) => {
           const value = values.get(key);

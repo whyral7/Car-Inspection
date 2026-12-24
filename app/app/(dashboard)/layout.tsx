@@ -18,12 +18,12 @@ export default async function DashboardLayout({ children }: LayoutProps<"/app">)
     <div className="flex flex-1 flex-col">
       <BrandHeader href="/app" homeLabel={`${t.appName}: ${t.dashboard.myCars}`}>
         {/* Profile, language and log out live behind this; the name shows on the profile page. */}
-        <Link href="/app/profile" aria-label={`${name}, ${t.profile.title}`} className="flex size-11 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-surface-sunken">
+        <Link href="/app/profile" aria-label={`${name}, ${t.profile.title}`} className="flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-sunken">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- small public logo, no need for the image optimiser
             <img src={logo} alt="" className="size-9 rounded-md border border-border bg-surface object-contain" />
           ) : (
-            <span className="flex size-9 items-center justify-center rounded-md bg-surface-sunken type-title-sm text-text">{name.charAt(0).toUpperCase()}</span>
+            <span className="flex size-9 items-center justify-center rounded-full bg-surface-sunken type-title-sm text-text">{name.charAt(0).toUpperCase()}</span>
           )}
         </Link>
       </BrandHeader>

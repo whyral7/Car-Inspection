@@ -291,7 +291,7 @@ export function PhotoCapture({ carId, carTitle, regNumber, initialPhotos, startA
         title={t.photos.title}
         meta={
           <>
-            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{regNumber}</span>
+            <span className="type-code-strong tracking-[var(--tracking-plate)] text-text">{regNumber}</span>
             {carTitle && ` · ${carTitle}`}
           </>
         }
@@ -354,7 +354,7 @@ function ProgressCard({ progress }: { progress: ReturnType<typeof photoProgress>
 function WaitingNote({ count }: { count: number }) {
   const t = useT();
   return (
-    <p role="status" className="flex animate-rise-in items-start gap-2 rounded-md bg-accent-tint px-4 py-3 type-body-sm text-text">
+    <p role="status" className="flex animate-rise-in items-start gap-2 rounded-md bg-surface-sunken px-4 py-3 type-body-sm text-text">
       <CloudUploadIcon size={18} className="mt-px" />
       {t.photos.waitingCount(count)}
     </p>
@@ -403,11 +403,11 @@ function Tile({ angle, slot, onOpen }: { angle: Angle; slot: Slot | undefined; o
       </span>
       <TileBadge status={status} />
       <span className="relative line-clamp-2">
-        <span className="font-mono">{angle.number}</span> {retake && slot?.issue ? t.photos.issues[slot.issue] : label}
+        <span className="tabular">{angle.number}</span> {retake && slot?.issue ? t.photos.issues[slot.issue] : label}
       </span>
       {!status && angle.required && (
         // Said in words, not just colour: which photos still have to be taken.
-        <span className="caps absolute top-[var(--photo-padding)] right-[var(--photo-padding)] type-micro">{t.photos.required}</span>
+        <span className="absolute top-[var(--photo-padding)] right-[var(--photo-padding)] type-micro">{t.photos.required}</span>
       )}
     </button>
   );

@@ -86,7 +86,7 @@ export function GuidanceView({ t, guidance, loading, error, symptoms, onSymptoms
 
               {issue.likely_causes.length > 0 && (
                 <div>
-                  <h4 className="mb-1 caps type-overline text-text-subtle">{t.obd.likelyCauses}</h4>
+                  <h4 className="mb-1 type-overline text-text-subtle">{t.obd.likelyCauses}</h4>
                   <ul className="flex flex-col gap-1">
                     {issue.likely_causes.map((c, j) => (
                       <li key={j} className="flex items-baseline justify-between gap-3 type-body-sm">
@@ -100,7 +100,7 @@ export function GuidanceView({ t, guidance, loading, error, symptoms, onSymptoms
 
               {issue.checks.length > 0 && (
                 <div>
-                  <h4 className="mb-2 caps type-overline text-text-subtle">{t.obd.checks}</h4>
+                  <h4 className="mb-2 type-overline text-text-subtle">{t.obd.checks}</h4>
                   <ol className="flex flex-col gap-2">
                     {issue.checks.map((c, j) => (
                       <li key={j} className="flex items-start gap-3 type-body-sm">
@@ -120,7 +120,7 @@ export function GuidanceView({ t, guidance, loading, error, symptoms, onSymptoms
 
               <div className="rounded-md bg-surface-sunken p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="caps type-overline text-text-subtle">{t.obd.tellMechanic}</h4>
+                  <h4 className="type-overline text-text-subtle">{t.obd.tellMechanic}</h4>
                   <TextButton onClick={() => copy([issue.codes.join(", "), issue.tell_mechanic].filter(Boolean).join(": "))}>
                     <CopyIcon size={16} />
                     {t.obd.copy}

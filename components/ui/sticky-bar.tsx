@@ -52,7 +52,7 @@ export function StickyBar({
     >
       {hasMeta && (
         <div className="min-w-0">
-          {step && <p className="caps type-overline text-bottombar-step">{step}</p>}
+          {step && <p className="type-overline text-bottombar-step">{step}</p>}
           {title && <p className="truncate type-title-sm">{title}</p>}
           {progress !== undefined && (
             <div aria-hidden="true" className="mt-1.5 h-[var(--progress-height)] overflow-hidden rounded-2xs bg-progress-track">

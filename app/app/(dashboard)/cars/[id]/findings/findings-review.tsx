@@ -284,7 +284,7 @@ export function FindingsReview({ carId, regNumber, carTitle, odometerKm, initial
         title={t.findings.title}
         meta={
           <>
-            <span className="type-code-strong tracking-[var(--tracking-wide)] text-text">{regNumber}</span>
+            <span className="type-code-strong tracking-[var(--tracking-plate)] text-text">{regNumber}</span>
             {carTitle && ` · ${carTitle}`}
           </>
         }
@@ -694,8 +694,8 @@ function Group({
 
 function FindingCard({ finding, onAccept, onEdit, onDelete }: { finding: FindingRow; onAccept: (accepted: boolean) => void; onEdit: () => void; onDelete: () => void }) {
   const t = useT();
-  // Edit and Delete are compact (icon over a short label) so the row fits a 360px screen in any language.
-  const compact = "min-h-12 w-16 shrink-0 flex-col !gap-0.5 !px-1 !type-caption";
+  // Edit and Delete are round icon buttons so the row fits a 360px screen in any language.
+  const compact = "size-11 shrink-0 !p-0"; // round icon buttons, named for screen readers
 
   return (
     <article
@@ -731,12 +731,10 @@ function FindingCard({ finding, onAccept, onEdit, onDelete }: { finding: Finding
           </Button>
         )}
         <Button variant="secondary" size="sm" onClick={onEdit} className={compact} aria-label={`${t.findings.edit}: ${t.findings.types[finding.type]}`}>
-          <PencilIcon size={16} />
-          {t.findings.edit}
+          <PencilIcon size={18} />
         </Button>
         <Button variant="danger" size="sm" onClick={onDelete} className={compact} aria-label={`${t.findings.delete}: ${t.findings.types[finding.type]}`}>
-          <TrashIcon size={16} />
-          {t.findings.delete}
+          <TrashIcon size={18} />
         </Button>
       </div>
     </article>

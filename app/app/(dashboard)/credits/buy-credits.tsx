@@ -187,7 +187,7 @@ export function BuyCredits({ packs, next, supportHref }: { packs: Pack[]; next: 
                 </span>
                 <span className="type-caption text-text-muted">{t.credits.perReport(formatRupees(pack.perReportPaise))}</span>
               </span>
-              <span className="shrink-0 font-mono type-heading-2">₹{formatRupees(pack.pricePaise)}</span>
+              <span className="shrink-0 type-heading-2">₹{formatRupees(pack.pricePaise)}</span>
             </button>
           );
         })}
