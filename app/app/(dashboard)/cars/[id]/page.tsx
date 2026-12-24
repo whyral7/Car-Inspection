@@ -18,6 +18,7 @@ import { inspectionState, type InspectionStep } from "@/lib/inspection";
 import { ANGLE_KEYS, REQUIRED_ANGLE_COUNT } from "@/lib/photos/angles";
 import { getCurrentProfile } from "@/lib/profile";
 import { isFromRc } from "@/lib/rc/source";
+import { storedCodes } from "@/lib/obd/scan";
 import { formatScore } from "@/lib/score";
 
 const getCar = cache(async (id: string) => {
@@ -40,16 +41,18 @@ export default async function CarPage({ params }: PageProps<"/app/cars/[id]">) {
   const { id } = await params;
   const car = await getCar(id);
   const { supabase } = await getCurrentProfile();
-  const [photosRes, findingsRes, checklistRes] = await Promise.all([
+  const [photosRes, findingsRes, checklistRes, scanRes] = await Promise.all([
     supabase.from("inspection_photos").select("angle_key, ai_status").eq("car_id", car.id),
     supabase.from("findings").select("severity, accepted").eq("car_id", car.id),
     supabase.from("checklist_items").select("item_key, result").eq("car_id", car.id),
+    supabase.from("obd_scans").select("codes:scan->codes").eq("car_id", car.id).maybeSingle(),
   ]);
   if (photosRes.error) throw photosRes.error;
   if (findingsRes.error) throw findingsRes.error;
   if (checklistRes.error) throw checklistRes.error;
+  if (scanRes.error) throw scanRes.error;
 
-  const state = inspectionState({ status: car.status, photos: photosRes.data, findings: findingsRes.data, checklist: checklistRes.data });
+  const state = inspectionState({ status: car.status, photos: photosRes.data, findings: findingsRes.data, checklist: checklistRes.data, codes: storedCodes(scanRes.data?.codes) });
   const findingsCount = findingsRes.data.length;
   const base = `/app/cars/${car.id}`;
 

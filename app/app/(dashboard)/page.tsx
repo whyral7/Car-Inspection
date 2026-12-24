@@ -10,6 +10,7 @@ import { carTitle, formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n.server";
 import { inspectionState, stepHref } from "@/lib/inspection";
 import { ANGLE_KEYS, smallPhotoPath } from "@/lib/photos/angles";
+import { storedCodes } from "@/lib/obd/scan";
 import { getCurrentProfile } from "@/lib/profile";
 import { reportUrl } from "@/lib/report/share";
 import { maskReg } from "@/lib/report/view";
@@ -29,18 +30,20 @@ export default async function AppHome() {
   const { data: carRows, error } = await supabase.from("cars").select("id, reg_number, make, model, variant, year, status, created_at").order("created_at", { ascending: false });
   if (error) throw error;
   const ids = carRows.map((c) => c.id);
-  const [photosRes, findingsRes, checklistRes, reportsRes] = await Promise.all([
+  const [photosRes, findingsRes, checklistRes, reportsRes, scansRes] = await Promise.all([
     supabase.from("inspection_photos").select("car_id, angle_key, ai_status").in("car_id", ids),
     supabase.from("findings").select("car_id, severity, accepted").in("car_id", ids),
     supabase.from("checklist_items").select("car_id, item_key, result").in("car_id", ids),
     supabase.from("reports").select("car_id, slug, published_at").in("car_id", ids),
+    supabase.from("obd_scans").select("car_id, codes:scan->codes").in("car_id", ids),
   ]);
-  for (const res of [photosRes, findingsRes, checklistRes, reportsRes]) if (res.error) throw res.error;
+  for (const res of [photosRes, findingsRes, checklistRes, reportsRes, scansRes]) if (res.error) throw res.error;
   const byCar = <T extends { car_id: string }>(rows: T[] | null) => Map.groupBy(rows ?? [], (r) => r.car_id);
   const photosByCar = byCar(photosRes.data);
   const findingsByCar = byCar(findingsRes.data);
   const checklistByCar = byCar(checklistRes.data);
   const reportByCar = new Map((reportsRes.data ?? []).map((r) => [r.car_id, r]));
+  const codesByCar = new Map((scansRes.data ?? []).map((s) => [s.car_id, storedCodes(s.codes)]));
   const cars = carRows.map((c) => ({
     ...c,
     inspection_photos: photosByCar.get(c.id) ?? [],
@@ -62,7 +65,7 @@ export default async function AppHome() {
 
   const baseUrl = await appBaseUrl();
   const cards: CarCard[] = cars.map((car) => {
-    const state = inspectionState({ status: car.status, photos: car.inspection_photos, findings: car.findings, checklist: car.checklist_items });
+    const state = inspectionState({ status: car.status, photos: car.inspection_photos, findings: car.findings, checklist: car.checklist_items, codes: codesByCar.get(car.id) ?? [] });
     const report = car.report;
     const title = carTitle(car);
     const published = car.status === "published" && report?.published_at ? report : null;

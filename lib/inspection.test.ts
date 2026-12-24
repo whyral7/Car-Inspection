@@ -5,9 +5,14 @@ import { CHECKLIST_KEYS } from "@/lib/checklist";
 
 const photos = (n: number, ai_status: InspectionInput["photos"][number]["ai_status"] = "done") => ANGLE_KEYS.slice(0, n).map((angle_key) => ({ angle_key, ai_status }));
 const checklist = (n: number) => CHECKLIST_KEYS.slice(0, n).map((item_key) => ({ item_key, result: "ok" as const }));
-const base: InspectionInput = { status: "draft", photos: [], findings: [], checklist: [] };
+const base: InspectionInput = { status: "draft", photos: [], findings: [], checklist: [], codes: [] };
 
 describe("inspectionState", () => {
+  it("counts the saved scan's fault codes in the score", () => {
+    const done = { ...base, status: "inspected" as const, photos: photos(20), checklist: checklist(19) };
+    expect(inspectionState({ ...done, codes: [{ code: "P0420", status: "stored" }] }).score?.value).toBe(9);
+  });
+
   it("starts on photos with no score", () => {
     const s = inspectionState(base);
     expect(s.next).toBe("photos");

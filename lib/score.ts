@@ -1,3 +1,4 @@
+import type { DtcStatus } from "@/lib/obd/dtc";
 import type { ChecklistResult, Severity } from "@/lib/supabase/database.types";
 
 // Condition score rules from CLAUDE.md. Kept in tenths of a point so the maths is exact integers
@@ -7,21 +8,26 @@ const MIN = 10;
 const MAX = 100;
 const FINDING_PENALTY: Record<Severity, number> = { minor: 3, moderate: 8, major: 15 };
 const CHECKLIST_PENALTY: Record<ChecklistResult, number> = { ok: 0, attention: 3, fail: 10, na: 0 };
+/** A permanent code on its own is a fault already repaired, waiting for the car to confirm it. */
+const CODE_PENALTY: Record<DtcStatus, number> = { stored: 10, pending: 3, permanent: 0 };
 
 export type ScoreInput = {
   findings: readonly { severity: Severity; accepted: boolean }[];
   checklist: readonly { result: ChecklistResult }[];
+  /** Fault codes from the OBD2 scan on the report, each code once (`uniqueCodes`). Left out when there is no scan. */
+  codes?: readonly { status: DtcStatus }[];
 };
 
 /**
  * Start at 10. Subtract 0.3 / 0.8 / 1.5 per accepted minor / moderate / major finding, and
- * 0.3 per checklist "attention", 1.0 per "fail". Clamp to 1.0-10.0, round to one decimal.
+ * 0.3 per checklist "attention", 1.0 per "fail", and 1.0 per stored fault code, 0.3 per pending one. Clamp to 1.0-10.0, round to one decimal.
  * Findings the dealer hasn't accepted don't count.
  */
-export function conditionScore({ findings, checklist }: ScoreInput): number {
+export function conditionScore({ findings, checklist, codes = [] }: ScoreInput): number {
   let tenths = START;
   for (const f of findings) if (f.accepted) tenths -= FINDING_PENALTY[f.severity];
   for (const c of checklist) tenths -= CHECKLIST_PENALTY[c.result];
+  for (const c of codes) tenths -= CODE_PENALTY[c.status];
   const clamped = Math.min(MAX, Math.max(MIN, tenths));
   return Math.round(clamped) / 10;
 }

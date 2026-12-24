@@ -62,9 +62,9 @@ export const en = {
       city: "Sector-45, Noida",
       reg: "DL2CAX••••",
       car: "2017 Skoda Octavia 1.8 TSI Style AT",
-      score: "9.1",
+      score: "7.1",
       outOf: "/10",
-      grade: "Excellent",
+      grade: "Good",
       lines: (photos: number, checks: number) => [`${photos} photos, each one enlargeable`, `${checks}-point checklist`, "RC details matched"],
     },
     reportTitle: "The whole car on one page.",
@@ -116,7 +116,7 @@ export const en = {
 
   sampleReport: {
     metaTitle: "Sample inspection report",
-    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the checklist answers, ownership and papers are made up. A real report has the ${photos} photos you take.`,
+    banner: (photos: number) => `This is a sample. The photos are of a real Skoda Octavia with its number plate covered; the engine bay, chassis plate, boot and spare wheel are computer-made, and the checklist answers are made up. A real report has the ${photos} photos you take.`,
     cta: "Make your own: start free",
     /** The sample's notes. The damage and warning light notes describe what can be seen in its photos. */
     data: {
@@ -361,7 +361,7 @@ export const en = {
     checklistProgress: (done: number, total: number) => `${done} of ${total} checked`,
     score: "Condition score",
     scoreOutOf: "/10",
-    scoreHint: "From accepted damage notes and the checklist. Updates as you go.",
+    scoreHint: "From accepted damage notes, the checklist and the engine scan, if you add one. Updates as you go.",
     odometer: "Odometer",
     km: (n: number) => `${new Intl.NumberFormat("en-IN").format(n)} km`,
     reviewFindings: "Review damage notes",
@@ -586,7 +586,7 @@ export const en = {
     },
     scan: {
       title: "Engine scan",
-      intro: "Have an OBD2 scanner? Show buyers the check engine light, trouble codes and self-tests on the report.",
+      intro: "Have an OBD2 scanner? Show buyers the check engine light, trouble codes and self-tests on the report. Fault codes lower the score.",
       add: "Scan with OBD2",
       again: "Scan again",
       remove: "Remove the scan",
@@ -725,7 +725,7 @@ export const en = {
     inspectedOn: (date: string) => `Inspected ${date}`,
     scoreHowTitle: "How the score works",
     scoreHow:
-      "Every car starts at 10. Each accepted damage note takes off 0.3 (minor), 0.8 (moderate) or 1.5 (major). Each checklist item rated Attention takes off 0.3, and each Fail 1.0. 9.0 to 10 is Excellent, 7.5 to 8.9 Very good, 6.0 to 7.4 Good, 4.5 to 5.9 Below average, under 4.5 Poor.",
+      "Every car starts at 10. Each accepted damage note takes off 0.3 (minor), 0.8 (moderate) or 1.5 (major). Each checklist item rated Attention takes off 0.3, and each Fail 1.0. If an engine scan was added, each stored fault code takes off 1.0 and each pending one 0.3. 9.0 to 10 is Excellent, 7.5 to 8.9 Very good, 6.0 to 7.4 Good, 4.5 to 5.9 Below average, under 4.5 Poor.",
     close: "Close",
     previous: "Previous photo",
     next: "Next photo",
@@ -1082,7 +1082,7 @@ export const en = {
       add: "Add to a car's report",
       addTo: (reg: string) => `Add to ${reg}'s report`,
       pick: "Which car did you scan?",
-      pickBody: "The scan goes on that car's report and replaces any earlier one.",
+      pickBody: "The scan goes on that car's report and replaces any earlier one. Fault codes lower the score.",
       noCars: "Add a car first",
       added: (reg: string) => `Scan added to ${reg}'s report.`,
       open: "Added. Open the report",

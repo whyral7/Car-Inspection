@@ -229,3 +229,21 @@ export function summarise(scan: ScanResult): ScanSummary {
     recentlyCleared: (km !== undefined && km < RECENT_CLEAR.km) || (warmups !== undefined && warmups < RECENT_CLEAR.warmups),
   };
 }
+
+const STATUS_RANK: Record<DtcStatus, number> = { stored: 0, pending: 1, permanent: 2 };
+
+/** Each code once, with its most serious status, worst first: a fault is often stored and permanent at the same time. */
+export function uniqueCodes(codes: readonly Dtc[]): Dtc[] {
+  const worst = new Map<string, DtcStatus>();
+  for (const c of codes) {
+    const seen = worst.get(c.code);
+    if (!seen || STATUS_RANK[c.status] < STATUS_RANK[seen]) worst.set(c.code, c.status);
+  }
+  return [...worst].map(([code, status]) => ({ code, status })).sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
+}
+
+/** The codes of a saved scan (`obd_scans.scan->codes`) for the score. Empty without a scan. */
+export function storedCodes(value: unknown): Dtc[] {
+  const parsed = scanResultSchema.shape.codes.safeParse(value);
+  return parsed.success ? uniqueCodes(parsed.data) : [];
+}

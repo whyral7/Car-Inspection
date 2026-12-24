@@ -11,6 +11,7 @@ import { getCurrentProfile } from "@/lib/profile";
 import { ensureReportPdf } from "@/lib/report/pdf-store";
 import { generateSlug } from "@/lib/report/slug";
 import { hiddenSectionsSchema } from "@/lib/report/view";
+import { storedCodes } from "@/lib/obd/scan";
 import { conditionScore } from "@/lib/score";
 import { getT } from "@/lib/i18n.server";
 import { priceSearchesUsed } from "@/lib/price/usage";
@@ -41,19 +42,20 @@ export async function publishReport(carId: string, hiddenSections: string[]): Pr
   if (!hidden.success) return { ok: false, error: t.common.somethingWrong };
 
   const { supabase, profile } = await getCurrentProfile();
-  const [carRes, findingsRes, checklistRes] = await Promise.all([
+  const [carRes, findingsRes, checklistRes, scanRes] = await Promise.all([
     supabase.from("cars").select("id, status").eq("id", carId).maybeSingle(),
     supabase.from("findings").select("severity, accepted").eq("car_id", carId),
     supabase.from("checklist_items").select("item_key, result, note").eq("car_id", carId),
+    supabase.from("obd_scans").select("codes:scan->codes").eq("car_id", carId).maybeSingle(),
   ]);
-  if (carRes.error || findingsRes.error || checklistRes.error) return { ok: false, error: t.report.errors.publish };
+  if (carRes.error || findingsRes.error || checklistRes.error || scanRes.error) return { ok: false, error: t.report.errors.publish };
   if (!carRes.data) return { ok: false, error: t.common.somethingWrong };
   if (carRes.data.status === "draft") return { ok: false, error: t.report.errors.notReady, code: "not_ready" };
   // The first publish needs a note under every Attention and Fail (the checklist asks for them before
   // finishing). Reports published before that rule can still be published again.
   if (carRes.data.status === "inspected" && missingNotes(checklistRes.data).length > 0) return { ok: false, error: t.report.errors.notesMissing, code: "notes_missing" };
 
-  const score = conditionScore({ findings: findingsRes.data, checklist: checklistRes.data });
+  const score = conditionScore({ findings: findingsRes.data, checklist: checklistRes.data, codes: storedCodes(scanRes.data?.codes) });
   const admin = createAdminClient();
 
   // A new slug can collide with an existing one (about 1 in 10^15). Try another.

@@ -1,6 +1,7 @@
 import { checklistProgress } from "@/lib/checklist";
 import { photoProgress, type PhotoProgress } from "@/lib/photos/angles";
 import { conditionScore, scoreBand, type ScoreBand } from "@/lib/score";
+import type { Dtc } from "@/lib/obd/dtc";
 import type { AiStatus, CarStatus, ChecklistResult, Severity } from "@/lib/supabase/database.types";
 
 export type InspectionStep = "photos" | "findings" | "checklist" | "report";
@@ -10,6 +11,8 @@ export type InspectionInput = {
   photos: readonly { angle_key: string; ai_status: AiStatus }[];
   findings: readonly { severity: Severity; accepted: boolean }[];
   checklist: readonly { item_key: string; result: ChecklistResult }[];
+  /** Fault codes from the car's saved OBD2 scan (`storedCodes`); empty without one. */
+  codes: readonly Dtc[];
 };
 
 export type InspectionState = {
@@ -32,7 +35,7 @@ export type InspectionState = {
   score: { value: number; band: ScoreBand; provisional: boolean } | null;
 };
 
-export function inspectionState({ status, photos, findings, checklist }: InspectionInput): InspectionState {
+export function inspectionState({ status, photos, findings, checklist, codes }: InspectionInput): InspectionState {
   const photoState = photoProgress(photos.map((p) => p.angle_key));
   const toReview = findings.filter((f) => !f.accepted).length;
   const analysed = photoState.done > 0 && photos.every((p) => p.ai_status === "done" || p.ai_status === "unclear");
@@ -45,7 +48,7 @@ export function inspectionState({ status, photos, findings, checklist }: Inspect
   const next: InspectionStep = finished ? "report" : !photoState.allRequiredDone ? "photos" : !findingsDone ? "findings" : "checklist";
   const stepsDone = [photoState.allRequiredDone, findingsDone, finished && checklistState.complete, status === "published"].filter(Boolean).length;
 
-  const value = conditionScore({ findings, checklist });
+  const value = conditionScore({ findings, checklist, codes });
   // Shown once the damage notes are reviewed and the checklist has started (always once finished), so
   // a car never reads "10.0 Good" while AI notes are still waiting to be accepted or removed.
   const score = finished || (findingsDone && checklistState.done > 0) ? { value, band: scoreBand(value), provisional: !finished } : null;

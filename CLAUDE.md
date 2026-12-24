@@ -43,7 +43,7 @@ engine_start, engine_noise, exhaust_smoke, ac_cooling, power_windows, brakes, cl
 - For odometer photos, also return {"odometer_km": number | null}.
 
 ## Condition score (deterministic, unit-tested)
-Start at 10. Subtract 0.3 per accepted minor finding, 0.8 per moderate, 1.5 per major; 0.3 per checklist "attention", 1.0 per "fail". Clamp to 1.0-10.0, round to one decimal.
+Start at 10. Subtract 0.3 per accepted minor finding, 0.8 per moderate, 1.5 per major; 0.3 per checklist "attention", 1.0 per "fail"; 1.0 per stored OBD2 fault code, 0.3 per pending one (each code once, only when a scan is on the report). Clamp to 1.0-10.0, round to one decimal.
 
 ## Credits
 Every new user gets 3 free credits. Publishing a report costs 1 credit, deducted in a database transaction. Packs: 10 reports for Rs 999, 30 for Rs 2,499 (prices in one config file). Credits are added only from a verified Razorpay webhook, never from the client.
