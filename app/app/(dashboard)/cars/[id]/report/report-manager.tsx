@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/i18n-provider";
-import { AlertIcon, ArrowRightIcon, ChatIcon, CheckIcon, ChevronDownIcon, CopyIcon, DownloadIcon, ExternalIcon, RefreshIcon, SearchIcon, Spinner } from "@/components/icons";
+import { AlertIcon, ArrowRightIcon, ChatIcon, CheckIcon, ChevronDownIcon, CopyIcon, DownloadIcon, ExternalIcon, PlugIcon, RefreshIcon, SearchIcon, Spinner } from "@/components/icons";
 import { RememberStep } from "@/components/remember-step";
 import {
   Button,
@@ -16,6 +16,7 @@ import {
   StepHeader,
   StickyBar,
   Switch,
+  TextButton,
   buttonClass,
   inputClass,
   useToast,
@@ -25,6 +26,7 @@ import { ShareButton } from "@/components/report/share-button";
 import { PRICE } from "@/lib/config";
 import { reportPdfPath, reportPath, whatsappShareUrl } from "@/lib/report/share";
 import { REPORT_SECTIONS, applyHidden, maskReg, type ReportSection, type ReportView as View } from "@/lib/report/view";
+import { removeScanFromReport } from "@/app/app/(dashboard)/scan/actions";
 import { estimatePrice, publishReport, saveHiddenSections } from "./actions";
 
 type Props = {
@@ -55,6 +57,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
   const [notesMissing, setNotesMissing] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const toast = useToast();
+  const [removingScan, setRemovingScan] = useState(false);
   const [priceError, setPriceError] = useState<string | null>(null);
   // Seconds since the price search started, or null when not searching.
   const [searching, setSearching] = useState<number | null>(null);
@@ -118,6 +121,15 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
     } finally {
       setSearching(null);
     }
+  }
+
+  async function onRemoveScan(): Promise<string | null> {
+    const res = await removeScanFromReport(carId);
+    if (!res.ok) return res.error;
+    setRemovingScan(false);
+    toast.show({ tone: "success", message: t.report.scan.removed });
+    router.refresh();
+    return null;
   }
 
   async function onCopy() {
@@ -238,7 +250,7 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
           }
         />
         <ul className="-my-2 divide-y divide-border">
-          {REPORT_SECTIONS.filter((section) => section !== "price" || view.price).map((section) => {
+          {REPORT_SECTIONS.filter((section) => (section !== "price" || view.price) && (section !== "scan" || view.scan)).map((section) => {
             const shown = !hidden.includes(section);
             return (
               <li key={section}>
@@ -289,6 +301,43 @@ export function ReportManager({ carId, ready, unreviewed, credits, view, initial
         )}
         <FormError message={priceError} />
       </Card>
+
+      <Card as="section" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="type-heading-2">{t.report.scan.title}</h2>
+          {view.scan ? (
+            <>
+              <p className="type-title-sm">{view.scan.headline}</p>
+              <p className="type-caption text-text-muted">
+                {view.scan.scannedOn} · {hidden.includes("scan") ? t.report.price.hiddenOnReport : t.report.price.shownOnReport}
+              </p>
+            </>
+          ) : (
+            <p className="type-body-sm text-text-muted">{t.report.scan.intro}</p>
+          )}
+        </div>
+        <LinkButton href={`/app/scan?car=${carId}`} variant="secondary">
+          <PlugIcon size={18} />
+          {view.scan ? t.report.scan.again : t.report.scan.add}
+        </LinkButton>
+        {view.scan && (
+          <TextButton tone="muted" className="self-center" onClick={() => setRemovingScan(true)}>
+            {t.report.scan.remove}
+          </TextButton>
+        )}
+      </Card>
+
+      <ConfirmSheet
+        open={removingScan}
+        onClose={() => setRemovingScan(false)}
+        title={t.report.scan.removeTitle}
+        description={t.report.scan.removeBody}
+        confirmLabel={t.report.scan.remove}
+        cancelLabel={t.common.cancel}
+        closeLabel={t.common.close}
+        errorFallback={t.obd.report.failed}
+        onConfirm={onRemoveScan}
+      />
 
       {/*
         The buyer's view. Before publishing it is the thing to check, so it is open; once the report is

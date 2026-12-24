@@ -10,7 +10,7 @@ import { PHOTO } from "@/lib/config";
 import { compressImage } from "@/lib/images/compress";
 import { checkPhoto, type PhotoIssue } from "@/lib/images/quality";
 import { photoOutbox } from "@/lib/outbox";
-import { ANGLES, firstMissingIndex, photoProgress, type Angle, type AngleKey } from "@/lib/photos/angles";
+import { ANGLES, firstMissingIndex, guidePhoto, photoProgress, type Angle, type AngleKey } from "@/lib/photos/angles";
 import { isRetryable, uploadAnglePhoto } from "@/lib/photos/upload";
 import type { Strings } from "@/lib/strings";
 import { createClient } from "@/lib/supabase/client";
@@ -482,8 +482,12 @@ function GuideScreen({ angle, slot, progress, waiting, pickError, onPick, onKeep
           <img src={slot.url} alt={label} decoding="async" className="size-full animate-fade-in bg-photo-fallback object-contain" />
         ) : (
           <>
-            <AngleHint angle={angle} className="size-full p-8 text-text-muted" />
-            <p className="absolute inset-x-0 bottom-4 text-center type-caption text-text-muted">{t.photos.noPhotoYet}</p>
+            {/* How much of the car to fit in, and from where. Says "Example", so it is never taken for a saved photo.
+                The drawing underneath shows while the picture loads, and instead of it with no signal. */}
+            <AngleHint angle={angle} className="absolute inset-0 size-full p-8 text-text-muted" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- small static file, made ahead of time */}
+            <img src={guidePhoto(angle.key)} alt="" width={800} height={600} decoding="async" className="absolute inset-0 size-full object-cover" />
+            <p className="absolute top-3 left-3 rounded-sm bg-surface px-2 py-1 type-label">{t.photos.example}</p>
           </>
         )}
       </div>

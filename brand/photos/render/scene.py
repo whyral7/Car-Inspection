@@ -1,6 +1,6 @@
-import bpy,sys,math,random,re,json
+import bpy,os,sys,math,random,re,json
 from mathutils import Vector
-D='./'
+D=os.getcwd()+'/'
 o=dict(cam=(-6.6,-7.2,1.35),at=(-.1,.1,1.15),lens=62,w=900,h=1200,spp=48,out='t.png',wall='#d9d2c4',paint=None,az=-138,el=30,f=4.0,sun=4.2,exp=0,shadow=1,shift=0,scale=1)
 o.update(json.loads(sys.argv[-1]))
 bpy.ops.wm.open_mainfile(filepath=D+o.get('blend','car.blend'));sc=bpy.context.scene;CAR=list(bpy.data.objects)
@@ -53,7 +53,7 @@ if o.get('mural'):
     wear=ramp(N,L,noise(N,L,3.5,13,.72,co),[(.28,g(.84)),(.66,g(.97))]);mu=N.new('ShaderNodeMath');mu.operation='MULTIPLY';L.new(wear,mu.inputs[0]);L.new(tx.outputs[1],mu.inputs[1])
     base=mix(N,L,mu.outputs[0],base,tx.outputs[0])
 L.new(base,B.inputs['Base Color']);B.inputs['Roughness'].default_value=.92;bump(N,L,B,[(noise(N,L,2.5,6,.55,co),.35,.03),(noise(N,L,55,6,.6,co),.35,.004)])
-bpy.ops.mesh.primitive_cube_add(size=1,location=(3,2.0,4));W=bpy.context.object;W.scale=(30,.25,8);bpy.ops.object.transform_apply(scale=True,location=True);W.data.materials.append(m)
+bpy.ops.mesh.primitive_cube_add(size=1,location=(3,2.0,7));W=bpy.context.object;W.scale=(30,.25,14);bpy.ops.object.transform_apply(scale=True,location=True);W.data.materials.append(m)
 # ---------- concrete ground, with joints and dust gathered at the wall
 m,N,L,B=mat('ground');co=N.new('ShaderNodeTexCoord').outputs['Object']
 c=mix(N,L,ramp(N,L,noise(N,L,1.1,12,.68,co),[(.32,g(0)),(.7,g(1))]),(.15,.135,.115,1),(.33,.30,.26,1))
@@ -65,7 +65,7 @@ fac=br.outputs[1];c=mix(N,L,fac,c,(.035,.03,.025,1))
 L.new(c,B.inputs['Base Color']);L.new(ramp(N,L,noise(N,L,1.1,12,.68,co),[(.3,g(.62)),(.7,g(.95))]),B.inputs['Roughness'])
 inv=N.new('ShaderNodeMath');inv.operation='SUBTRACT';inv.inputs[0].default_value=1;L.new(fac,inv.inputs[1])
 bump(N,L,B,[(noise(N,L,5,10,.6,co),.4,.012),(noise(N,L,160,4,.7,co),.5,.003),(inv.outputs[0],.6,.01)])
-bpy.ops.mesh.primitive_plane_add(size=80);bpy.context.object.data.materials.append(m)
+bpy.ops.mesh.primitive_plane_add(size=80,location=(0,0,-o.get('ride',.012)));bpy.context.object.data.materials.append(m)
 # ---------- leaves: a tree out of frame (only its shadow and reflection show), and litter on the ground
 random.seed(4);R=random
 def leaves(name,pts,size,col):
@@ -85,7 +85,7 @@ if o['shadow']:
             for _ in range(45):pts.append(t+Vector([R.gauss(0,.13) for _ in range(3)]))
     x=leaves('tree',pts,.062,(.035,.09,.02,1));x.visible_camera=False
 lit=[(R.uniform(-5,6),1.85-abs(R.gauss(0,.35)) if R.random()<.75 else R.uniform(-4,1.8),.008) for _ in range(150)]
-x=leaves('litter',lit,.032,(.22,.12,.04,1));x.scale=(1,1,.18);x.location.z=.006
+x=leaves('litter',lit,.032,(.22,.12,.04,1));x.scale=(1,1,.18);x.location.z=.006-o.get('ride',.012)
 # ---------- light: a real street for reflections and sky light, plus its sun
 wd=bpy.data.worlds.new('w');sc.world=wd;wd.use_nodes=True;N=wd.node_tree.nodes;L=wd.node_tree.links;bg=N['Background']
 tc=N.new('ShaderNodeTexCoord');mp=N.new('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(0,0,math.radians(-35.9-o['az']));env=N.new('ShaderNodeTexEnvironment');env.image=bpy.data.images.load(D+'hdri/san_giuseppe_bridge_2k.hdr')
@@ -99,20 +99,32 @@ for mm in bpy.data.materials:
     if mm.name=='Pearl ivory':
         N,L=mm.node_tree.nodes,mm.node_tree.links;ge=N.new('ShaderNodeNewGeometry').outputs['Position'];s=N.new('ShaderNodeSeparateXYZ');L.new(ge,s.inputs[0])
         col=lin(o['paint']) if o['paint'] else tuple(p.inputs['Base Color'].default_value)
-        mr=N.new('ShaderNodeMapRange');L.new(s.outputs[2],mr.inputs[0]);[setattr(mr.inputs[i],'default_value',v) for i,v in((1,.15),(2,.7),(3,.75),(4,.06))]
+        mr=N.new('ShaderNodeMapRange');L.new(s.outputs[2],mr.inputs[0]);[setattr(mr.inputs[i],'default_value',v) for i,v in((1,.15),(2,.7),(3,o.get('dirt',.30)),(4,.0))]
         q=N.new('ShaderNodeMath');q.operation='MULTIPLY';L.new(mr.outputs[0],q.inputs[0]);L.new(noise(N,L,6,9,.7,ge),q.inputs[1])
-        L.new(mix(N,L,q.outputs[0],col,(.27,.21,.15,1)),p.inputs['Base Color']);p.inputs['Metallic'].default_value=o.get('metal',0);p.inputs['Coat Weight'].default_value=1;p.inputs['Coat Roughness'].default_value=.035;p.inputs['Roughness'].default_value=.42
-        b=N.new('ShaderNodeBump');b.inputs['Strength'].default_value=.05;b.inputs['Distance'].default_value=.0015;L.new(noise(N,L,320,2,.5,ge),b.inputs['Height']);L.new(b.outputs[0],p.inputs['Coat Normal'])
-    if mm.name=='Tint':
-        N,L=mm.node_tree.nodes,mm.node_tree.links;out=next(x for x in N if x.type=='OUTPUT_MATERIAL');T=N.new('ShaderNodeBsdfTransparent');T.inputs[0].default_value=(.86,.9,.88,1);G=N.new('ShaderNodeBsdfAnisotropic');G.inputs['Roughness'].default_value=.0;G.inputs[0].default_value=(1,1,1,1);F=N.new('ShaderNodeFresnel');F.inputs[0].default_value=1.45;M=N.new('ShaderNodeMixShader');L.new(F.outputs[0],M.inputs[0]);L.new(T.outputs[0],M.inputs[1]);L.new(G.outputs[0],M.inputs[2]);L.new(M.outputs[0],out.inputs[0])
+        pc=mix(N,L,q.outputs[0],col,(.27,.21,.15,1))
+        if o.get('valance',1):
+            # the lower corners of the rear bumper are bare black plastic, not paint (in the car's own coordinates)
+            ss=N.new('ShaderNodeSeparateXYZ');L.new(N.new('ShaderNodeTexCoord').outputs['Object'],ss.inputs[0])
+            def ma(op,a,b):
+                k=N.new('ShaderNodeMath');k.operation=op
+                for i,v in enumerate((a,b)):
+                    if isinstance(v,(int,float)):k.inputs[i].default_value=v
+                    else:L.new(v,k.inputs[i])
+                return k.outputs[0]
+            lim=ma('SUBTRACT',.353,ma('MAXIMUM',0.0,ma('MULTIPLY',ma('SUBTRACT',2.14,ss.outputs[0]),.9)));vm=ma('LESS_THAN',ss.outputs[2],lim)
+            pc=mix(N,L,vm,pc,(.018,.018,.019,1));L.new(ma('SUBTRACT',1.0,vm),p.inputs['Coat Weight'])
+        L.new(pc,p.inputs['Base Color']);p.inputs['Metallic'].default_value=o.get('metal',.18);p.inputs['Coat Weight'].default_value=1;p.inputs['Coat Roughness'].default_value=.012;p.inputs['Roughness'].default_value=.30
+        b=N.new('ShaderNodeBump');b.inputs['Strength'].default_value=.02;b.inputs['Distance'].default_value=.0008;L.new(noise(N,L,320,2,.5,ge),b.inputs['Height']);L.new(b.outputs[0],p.inputs['Coat Normal'])
+    if mm.name=='Tint-old':
+        N,L=mm.node_tree.nodes,mm.node_tree.links;out=next(x for x in N if x.type=='OUTPUT_MATERIAL');T=N.new('ShaderNodeBsdfTransparent');T.inputs[0].default_value=(.86,.9,.88,1);G=N.new('ShaderNodeBsdfAnisotropic');G.inputs['Roughness'].default_value=.0;G.inputs[0].default_value=(1,1,1,1);F=N.new('ShaderNodeFresnel');F.inputs[0].default_value=1.45;M=N.new('ShaderNodeMixShader');ge=N.new('ShaderNodeNewGeometry');q=N.new('ShaderNodeMath');q.operation='MULTIPLY';iv=N.new('ShaderNodeMath');iv.operation='SUBTRACT';iv.inputs[0].default_value=1;L.new(ge.outputs['Backfacing'],iv.inputs[1]);L.new(F.outputs[0],q.inputs[0]);L.new(iv.outputs[0],q.inputs[1]);L.new(q.outputs[0],M.inputs[0]);L.new(T.outputs[0],M.inputs[1]);L.new(G.outputs[0],M.inputs[2]);L.new(M.outputs[0],out.inputs[0])
 # number plate
 try:
     ft=bpy.data.fonts.load(D+'cars/plate.ttf')
 except Exception:ft=None
-for x,r in((-1.6605,-90),(1.6365,90)):
+for x,r in(o['plates'] if 'plates' in o else ((-1.6605,-90),(1.6365,90))):
     cu=bpy.data.curves.new('p','FONT');cu.body='MH 12 AB 1234';cu.size=.092;cu.align_x='CENTER';cu.align_y='CENTER';cu.extrude=.0012
     if ft:cu.font=ft
-    t=bpy.data.objects.new('p',cu);sc.collection.objects.link(t);CAR.append(t);t.location=(x,0,.362);t.rotation_euler=(math.radians(90),0,math.radians(r));m,N,L,B=mat('pt');B.inputs['Base Color'].default_value=(.01,.01,.01,1);cu.materials.append(m)
+    t=bpy.data.objects.new('p',cu);sc.collection.objects.link(t);CAR.append(t);t.location=(x,0,o.get('pz_',.362));t.rotation_euler=(math.radians(90),0,math.radians(r));m,N,L,B=mat('pt');B.inputs['Base Color'].default_value=(.01,.01,.01,1);cu.materials.append(m)
     bpy.context.view_layer.update();t.scale=[.42/t.dimensions.x]*2+[1]
 for x in CAR:
     if o.get('hide') and re.search(o['hide'],x.name,re.I):x.hide_render=True
@@ -126,6 +138,6 @@ if o.get('turn'):
 cd=bpy.data.cameras.new('c');cd.lens=o['lens'];cd.sensor_fit='HORIZONTAL';cd.shift_y=o['shift'];ca=bpy.data.objects.new('c',cd);sc.collection.objects.link(ca);sc.camera=ca;ca.location=o['cam'];d=Vector(o['at'])-ca.location;ca.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 cd.dof.use_dof=True;cd.dof.focus_distance=o.get('focus') or (Vector((-1.2,-.7,.7))-ca.location).length;cd.dof.aperture_fstop=o['f']
 r=sc.render;r.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=o['spp'];sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.02;sc.cycles.use_denoising=True;sc.cycles.max_bounces=8;sc.cycles.sample_clamp_indirect=6;sc.cycles.caustics_reflective=False;sc.cycles.caustics_refractive=False
-r.resolution_x=o['w'];r.resolution_y=o['h'];r.resolution_percentage=100;r.threads_mode='FIXED';r.threads=4
+r.resolution_x=o['w'];r.resolution_y=o['h'];r.resolution_percentage=100;r.threads_mode='FIXED';r.threads=int(__import__('os').environ.get('OMP_NUM_THREADS',4))
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=o['exp']
 r.image_settings.file_format='PNG';r.filepath=D+o['out'];bpy.ops.render.render(write_still=True)

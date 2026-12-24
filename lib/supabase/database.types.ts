@@ -123,6 +123,14 @@ export type PriceEstimateRow = {
   searched_at: string;
 };
 
+export type ObdScanRow = {
+  car_id: string;
+  /** ScanResult (lib/obd/scan.ts). */
+  scan: Json;
+  scanned_at: string;
+  created_at: string;
+};
+
 export type AiUsageRow = {
   id: number;
   dealer_id: string;
@@ -157,6 +165,7 @@ export type Database = {
       ai_usage: Table<AiUsageRow, "dealer_id" | "model" | "attempt" | "outcome">;
       // Dealers read their own; only the service role writes.
       price_estimates: Table<PriceEstimateRow, "car_id" | "market_low_inr" | "market_high_inr" | "model">;
+      obd_scans: Table<ObdScanRow, "car_id" | "scan" | "scanned_at">;
     };
     Views: { [_ in never]: never };
     Functions: {

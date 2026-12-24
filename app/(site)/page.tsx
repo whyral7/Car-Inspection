@@ -8,7 +8,7 @@ import { Badge, LinkButton, buttonClass } from "@/components/ui";
 import { CHECKLIST_KEYS } from "@/lib/checklist";
 import { APP_NAME, BUSINESS, CREDIT_PACKS, FREE_CREDITS, SAMPLE_REPORT_PATH } from "@/lib/config";
 import { ANGLES, ANGLE_KEYS } from "@/lib/photos/angles";
-import { samplePhoto } from "@/lib/report/sample";
+import { sampleThumb } from "@/lib/report/sample";
 import { maskReg } from "@/lib/report/view";
 import { pricePerReportPaise } from "@/lib/credits/packs";
 import { formatRupees } from "@/lib/format";
@@ -51,7 +51,7 @@ function ReportPreview({ h }: { h: Home }) {
       <div className="grid grid-cols-4 gap-1 pt-1">
         {ANGLE_KEYS.slice(0, 4).map((key) => (
           // eslint-disable-next-line @next/next/no-img-element -- small static files
-          <img key={key} src={samplePhoto(key)} alt="" width={160} height={120} loading="lazy" className="aspect-[4/3] w-full bg-surface-sunken object-cover" />
+          <img key={key} src={sampleThumb(key)} alt="" width={160} height={120} loading="lazy" className="aspect-[4/3] w-full bg-surface-sunken object-cover" />
         ))}
       </div>
       <div className="flex flex-col gap-6 p-5">
@@ -153,7 +153,7 @@ export default async function HomePage() {
             {ANGLES.map((angle) => (
               <li key={angle.key}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- small static files */}
-                <img src={samplePhoto(angle.key)} alt={t.photos.angles[angle.key].label} width={320} height={240} loading="lazy" className="aspect-[4/3] w-full rounded-xs object-cover" />
+                <img src={sampleThumb(angle.key)} alt={t.photos.angles[angle.key].label} width={320} height={240} loading="lazy" className="aspect-[4/3] w-full rounded-xs object-cover" />
               </li>
             ))}
           </ol>

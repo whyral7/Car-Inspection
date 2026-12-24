@@ -25,6 +25,7 @@ Keep a .env.example with every key and no values.
 - findings: id, car_id, photo_id nullable, type (dent | scratch | rust | repaint | crack | tyre_wear | other), location, severity (minor | moderate | major), note, source (ai | dealer, where dealer means added by the user), accepted bool
 - checklist_items: id, car_id, item_key, result (ok | attention | fail | na), note
 - reports: id, car_id, slug unique, score numeric, hidden_sections text[], pdf_path, published_at
+- obd_scans: car_id (primary key), scan jsonb (ScanResult, `lib/obd/scan.ts`), scanned_at, created_at. The OBD2 scan shown on the report; the latest replaces the last, demo scans are refused, the VIN is never shown to buyers
 - payments: id, dealer_id, razorpay_order_id, razorpay_payment_id, amount_paise, credits, status (created | paid | failed), created_at
 RLS on every table: a user reads and writes only their own rows. Public report pages are served by a server route that looks up by slug with the service role and only returns published reports.
 

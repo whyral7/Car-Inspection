@@ -16,6 +16,7 @@ import { canUseBle, canUseSerial, openBle, openSerial } from "@/lib/obd/transpor
 import type { PairedDevice } from "@/lib/obd/native-transports";
 import type { Strings } from "@/lib/strings";
 import type { GuidanceResponse } from "@/app/api/obd/guidance/route";
+import { AddToReport, type ScanCar } from "./add-to-report";
 import { GuidanceView } from "./guidance-view";
 import { LiveView } from "./live-view";
 import { CodesList, ScanDetails, ScanSummary } from "./scan-results";
@@ -34,7 +35,8 @@ function errorMessage(t: Strings, e: unknown): string | null {
   return t.obd.errors.adapter;
 }
 
-export function Scanner() {
+/** `cars` is left out in the preview without login, where there is no report to add a scan to. */
+export function Scanner({ cars, carId = null }: { cars?: ScanCar[]; carId?: string | null }) {
   const t = useT();
   const toast = useToast();
   const [phase, setPhase] = useState<Phase>("start");
@@ -555,6 +557,7 @@ export function Scanner() {
 
       {/* Secondary actions, below the detail and away from the thumb's resting place. */}
       <div className="flex flex-col gap-2">
+        {cars && (scan.demo ? <p className="px-1 type-caption text-text-muted">{t.obd.report.demo}</p> : <AddToReport scan={scan} cars={cars} carId={carId} />)}
         {connected && liveKeys.length > 0 && (
           <Button
             variant="secondary"

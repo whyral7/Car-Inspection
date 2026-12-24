@@ -90,6 +90,9 @@ export function isAngleKey(value: string): value is AngleKey {
   return (ANGLE_KEYS as readonly string[]).includes(value);
 }
 
+/** The example picture for an angle: what the photo should show and how much of the car to fit in. */
+export const guidePhoto = (angleKey: AngleKey) => `/guide/${angleKey}.webp`;
+
 /** Where a photo lives inside the private `inspection-photos` bucket. */
 export function photoPath(carId: string, angleKey: AngleKey) {
   return `cars/${carId}/${angleKey}.jpg`;

@@ -8,10 +8,12 @@ import { adjustedRange, type Comparable } from "@/lib/price/estimate";
 import { ANGLES, isAngleKey, type AngleKey } from "@/lib/photos/angles";
 import { conditionScore, formatScore, scoreBand, type ScoreBand } from "@/lib/score";
 import { en, type Strings } from "@/lib/strings";
+import type { ScanResult } from "@/lib/obd/scan";
 import type { CarRow, ChecklistResult, FindingRow, FindingType, Severity, UserType } from "@/lib/supabase/database.types";
 import { displayName } from "@/lib/user-type";
+import { buildReportScan, type ReportScan } from "./scan";
 
-export const REPORT_SECTIONS = ["photos", "findings", "checklist", "documents", "price"] as const;
+export const REPORT_SECTIONS = ["photos", "findings", "scan", "checklist", "documents", "price"] as const;
 export type ReportSection = (typeof REPORT_SECTIONS)[number];
 
 /** Hidden sections sent by the dealer: known names only, no repeats, always in section order. */
@@ -49,6 +51,8 @@ export type ReportInput = {
   checklist: readonly { item_key: string; result: ChecklistResult; note: string | null }[];
   /** The latest market estimate (Claude + web search), or null if none was run. */
   price: { market_low_inr: number; market_high_inr: number; summary: string | null; comparables: readonly Comparable[]; searched_at: string } | null;
+  /** The OBD2 scan the owner added, or null. */
+  scan?: ScanResult | null;
 };
 
 export type ReportPrice = {
@@ -122,6 +126,7 @@ export type ReportView = {
   checklist: { groups: ReportCheckGroup[]; counts: Record<ChecklistResult, number> } | null;
   documents: { rows: DetailRow[]; items: ReportCheckItem[] } | null;
   price: ReportPrice | null;
+  scan: ReportScan | null;
 };
 
 const SEVERITY_RANK: Record<Severity, number> = { major: 0, moderate: 1, minor: 2 };
@@ -233,6 +238,7 @@ export function buildReportView(input: ReportInput, hidden: readonly ReportSecti
     checklist: { groups, counts },
     documents: { rows: documentRows, items: groupItems(documentKeys) },
     price,
+    scan: input.scan ? buildReportScan(t, input.scan) : null,
   };
   return applyHidden(full, hidden);
 }
@@ -248,6 +254,7 @@ export function applyHidden(view: ReportView, hidden: readonly ReportSection[]):
     checklist: isHidden("checklist") ? null : view.checklist,
     documents: isHidden("documents") ? null : view.documents,
     price: isHidden("price") ? null : view.price,
+    scan: isHidden("scan") ? null : view.scan,
   };
 }
 
@@ -264,8 +271,8 @@ export function checkCounts(view: ReportView): Record<ChecklistResult, number> {
 }
 
 /**
- * What a buyer must see before the score (brand rule): major damage and failed checks in red, then
- * checks that need attention in amber. Only from sections the reader can see.
+ * What a buyer must see before the score (brand rule): major damage, fault codes and failed checks in red,
+ * then codes to watch and checks that need attention in amber. Only from sections the reader can see.
  */
 export type ReportFlag = {
   key: string;
@@ -285,7 +292,17 @@ export function redFlags(view: ReportView): ReportFlag[] {
   const checks = shownChecks(view);
   const flag = (result: "fail" | "attention") =>
     checks.filter((item) => item.result === result).map((item) => ({ key: `c${item.key}`, tone: result, title: item.label, body: item.note, photoKey: null, rated: item.resultLabel }));
-  return [...findings, ...flag("fail"), ...flag("attention")];
+  const scan = scanFlag(view.scan);
+  return [...findings, ...(scan?.tone === "fail" ? [scan] : []), ...flag("fail"), ...(scan?.tone === "attention" ? [scan] : []), ...flag("attention")];
+}
+
+/** One flag for the whole scan: the codes by name, or that they were wiped a short drive ago. */
+function scanFlag(scan: ReportScan | null): ReportFlag | null {
+  if (!scan || scan.verdict === "pass") return null;
+  const live = scan.codes.filter((c) => c.status !== "permanent");
+  const base = { key: "scan", tone: scan.verdict, photoKey: null, rated: null };
+  if (live.length === 0 && scan.cleared) return { ...base, ...scan.cleared };
+  return { ...base, title: live.length > 0 ? scan.headline : scan.light, body: live.map((c) => `${c.code} ${c.title}`).join(". ") || null };
 }
 
 /** Address and city on one line, without saying the city twice when the address already ends with it. */

@@ -15,9 +15,11 @@ import { VerdictBadge } from "@/components/verdict-badge";
 import { Badge, buttonClass, cardClass, type BadgeTone } from "@/components/ui";
 import { formatPhone, telHref, whatsappChatUrl } from "@/lib/report/share";
 import { checkCounts, dealerPlace, redFlags, shownChecks, type DetailRow, type ReportCheckItem, type ReportView as View } from "@/lib/report/view";
+import type { DtcStatus } from "@/lib/obd/dtc";
 import type { Strings } from "@/lib/strings";
 import type { ChecklistResult } from "@/lib/supabase/database.types";
 
+const scanTone: Record<DtcStatus, BadgeTone> = { stored: "danger", pending: "warning", permanent: "neutral" };
 const resultTone: Record<ChecklistResult, BadgeTone> = { ok: "success", attention: "warning", fail: "danger", na: "neutral" };
 
 function Section({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
@@ -277,6 +279,36 @@ export function ReportView({ view, t, pdfHref, shareUrl, titleAs: Title = "h1", 
               ))}
             </ul>
           )}
+        </Section>
+      )}
+
+      {view.scan && (
+        <Section title={t.publicReport.scan.title} aside={view.scan.scannedOn}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <VerdictBadge verdict={view.scan.verdict}>{t.checklist.results[view.scan.verdict === "pass" ? "ok" : view.scan.verdict]}</VerdictBadge>
+            <p className="type-title-sm">{view.scan.headline}</p>
+          </div>
+          <p className="mt-1 type-body-sm text-text-muted">{view.scan.light}</p>
+          {view.scan.cleared && (
+            <p className="mt-2 type-body-sm">
+              <b className="type-title-sm">{view.scan.cleared.title}.</b> {view.scan.cleared.body}
+            </p>
+          )}
+          {view.scan.codes.length > 0 && (
+            <ul className="mt-3 divide-y divide-border border-y border-border">
+              {view.scan.codes.map((c) => (
+                <li key={c.code} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                  <span className="type-code-strong">{c.code}</span>
+                  <span className="min-w-0 flex-1 type-body-sm">{c.title}</span>
+                  <Badge tone={scanTone[c.status]}>{c.statusLabel}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-1">
+            <Details rows={view.scan.rows} />
+          </div>
+          <p className="mt-2 type-caption text-text-muted">{t.publicReport.scan.note}</p>
         </Section>
       )}
 
