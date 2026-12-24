@@ -101,7 +101,19 @@ for mm in bpy.data.materials:
         col=lin(o['paint']) if o['paint'] else tuple(p.inputs['Base Color'].default_value)
         mr=N.new('ShaderNodeMapRange');L.new(s.outputs[2],mr.inputs[0]);[setattr(mr.inputs[i],'default_value',v) for i,v in((1,.15),(2,.7),(3,.75),(4,.06))]
         q=N.new('ShaderNodeMath');q.operation='MULTIPLY';L.new(mr.outputs[0],q.inputs[0]);L.new(noise(N,L,6,9,.7,ge),q.inputs[1])
-        L.new(mix(N,L,q.outputs[0],col,(.27,.21,.15,1)),p.inputs['Base Color']);p.inputs['Metallic'].default_value=o.get('metal',0);p.inputs['Coat Weight'].default_value=1;p.inputs['Coat Roughness'].default_value=.035;p.inputs['Roughness'].default_value=.42
+        pc=mix(N,L,q.outputs[0],col,(.27,.21,.15,1))
+        if o.get('valance',1):
+            # the lower corners of the rear bumper are bare black plastic, not paint (in the car's own coordinates)
+            ss=N.new('ShaderNodeSeparateXYZ');L.new(N.new('ShaderNodeTexCoord').outputs['Object'],ss.inputs[0])
+            def ma(op,a,b):
+                k=N.new('ShaderNodeMath');k.operation=op
+                for i,v in enumerate((a,b)):
+                    if isinstance(v,(int,float)):k.inputs[i].default_value=v
+                    else:L.new(v,k.inputs[i])
+                return k.outputs[0]
+            lim=ma('SUBTRACT',.353,ma('MAXIMUM',0.0,ma('MULTIPLY',ma('SUBTRACT',2.14,ss.outputs[0]),.9)));vm=ma('LESS_THAN',ss.outputs[2],lim)
+            pc=mix(N,L,vm,pc,(.018,.018,.019,1));L.new(ma('SUBTRACT',1.0,vm),p.inputs['Coat Weight'])
+        L.new(pc,p.inputs['Base Color']);p.inputs['Metallic'].default_value=o.get('metal',0);p.inputs['Coat Weight'].default_value=1;p.inputs['Coat Roughness'].default_value=.035;p.inputs['Roughness'].default_value=.42
         b=N.new('ShaderNodeBump');b.inputs['Strength'].default_value=.05;b.inputs['Distance'].default_value=.0015;L.new(noise(N,L,320,2,.5,ge),b.inputs['Height']);L.new(b.outputs[0],p.inputs['Coat Normal'])
     if mm.name=='Tint':
         N,L=mm.node_tree.nodes,mm.node_tree.links;out=next(x for x in N if x.type=='OUTPUT_MATERIAL');T=N.new('ShaderNodeBsdfTransparent');T.inputs[0].default_value=(.86,.9,.88,1);G=N.new('ShaderNodeBsdfAnisotropic');G.inputs['Roughness'].default_value=.0;G.inputs[0].default_value=(1,1,1,1);F=N.new('ShaderNodeFresnel');F.inputs[0].default_value=1.45;M=N.new('ShaderNodeMixShader');ge=N.new('ShaderNodeNewGeometry');q=N.new('ShaderNodeMath');q.operation='MULTIPLY';iv=N.new('ShaderNodeMath');iv.operation='SUBTRACT';iv.inputs[0].default_value=1;L.new(ge.outputs['Backfacing'],iv.inputs[1]);L.new(F.outputs[0],q.inputs[0]);L.new(iv.outputs[0],q.inputs[1]);L.new(q.outputs[0],M.inputs[0]);L.new(T.outputs[0],M.inputs[1]);L.new(G.outputs[0],M.inputs[2]);L.new(M.outputs[0],out.inputs[0])

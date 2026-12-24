@@ -9,7 +9,7 @@ def under(n,planes,m,dz=-.045,th=.006):
     me=bpy.data.meshes.new(n);bm.to_mesh(me);bm.free();me.transform(Matrix.Translation((.012,0,dz))@Matrix.Diagonal((1,.982,1,1)));me.materials.append(m);x=bpy.data.objects.new(n,me);sc.collection.objects.link(x);q=x.modifiers.new('s','SOLIDIFY');q.thickness=th
     for p in me.polygons:p.use_smooth=True
     return x
-SL=under('slam',[((-2.03,0,0),(1,0,0))],BLK)
+SL=under('slam',[((-2.03,0,0),(1,0,0)),((-2.28,.40,0),(-.66,.75,0)),((-2.28,-.40,0),(-.66,-.75,0))],BLK)
 for s in(-1,1):under('gut',[((0,s*.655,0),(0,-s,0)),((-2.03,0,0),(-1,0,0)),((-1.03,0,0),(1,0,0))],WHT)
 under('cowl',[((-1.10,0,0),(-1,0,0))],BLK,-.035)
 bpy.context.view_layer.update();DG=bpy.context.evaluated_depsgraph_get();bn.hide_viewport=True;bpy.context.view_layer.update();DG=bpy.context.evaluated_depsgraph_get()
@@ -19,9 +19,9 @@ bn.hide_viewport=False
 so=bn.modifiers.new('s','SOLIDIFY');so.thickness=.012;so.offset=-1;bn.data.materials.append(WHT);so.material_offset=1
 swing('Bonnet$',(-1.0,0,.96),62)
 # tub: floor, firewall, inner wings, slam panel
-rb((-1.55,0,.30),(1.3,1.5,.02),DRK);rb((-.98,0,.62),(.03,1.36,.62),BLK2,.004)
+rb((-1.46,0,.34),(1.0,1.12,.02),DRK);rb((-.98,0,.62),(.03,1.36,.62),BLK2,.004)
 for s in(-1,1):
-    rb((-1.36,s*.625,.60),(.86,.03,.46),WHT,.008);rb((-1.93,s*.62,.62),(.26,.24,.10),BLK2,.02)
+    rb((-1.36,s*.625,.60),(.86,.03,.46),WHT,.008);pass
     rb((-1.30,s*.555,.72),(.34,.20,.20),WHT,.05);cy((-1.30,s*.545,.825),.088,.022,WHT,.008);cy((-1.30,s*.545,.842),.052,.02,RUB,.006)
     for a in(20,140,260):cy((-1.30+.068*math.cos(math.radians(a)),s*.545+.068*math.sin(math.radians(a)),.842),.0085,.016,STL,.002,v=6)
     for i in range(6):cy((-1.74+i*.14,s*.70,top(-1.74+i*.14,s*.70)+.002),.0075,.006,STL,.002,v=6)
