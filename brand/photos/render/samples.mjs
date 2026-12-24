@@ -18,10 +18,14 @@ const MARKS = {
   front_left: line("M484 303 L491 306 L497 307.5", "#6f6a63", 1.1, 0.7) + line("M486 306 L494 309", "#8a857d", 0.8, 0.55),
 };
 
+// The cabin is much darker than the yard, as it is through a phone: lift it.
+const LIFT = { dashboard: 1.7, front_seats: 1.35, rear_seats: 1.7 };
+
 for (const file of fs.readdirSync(from)) {
   const key = file.match(/^s_(front|left|right|rear|front_left|front_right|rear_left|rear_right|dashboard|front_seats|rear_seats|tyre_(?:fl|fr|rl|rr))\.png$/)?.[1];
   if (!key) continue;
   let img = sharp(path.join(from, file));
+  if (LIFT[key]) img = img.gamma(1, LIFT[key]);
   if (MARKS[key]) img = img.composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600">${MARKS[key]}</svg>`) }]);
   const { size } = await img.webp({ quality: 76, effort: 6 }).toFile(path.join(out, `${key}.webp`));
   console.log(`${key}: ${Math.round(size / 1024)} KB`);

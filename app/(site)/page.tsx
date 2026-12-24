@@ -101,7 +101,7 @@ export default async function HomePage() {
         <Photo name="hero" wide="hero-wide" alt={h.heroAlt} width={960} height={1600} eager className="absolute inset-0 -z-10 size-full object-[50%_100%]" />
         <div className={`${container} flex flex-1 flex-col pt-7 pb-6 md:justify-center md:gap-8 md:py-16`}>
           <div className="flex max-w-[17rem] flex-col gap-3 min-[400px]:max-w-xs md:max-w-md lg:max-w-lg">
-            <h1 className="type-display-lg xl:type-display-xl">{h.headline}</h1>
+            <h1 className="max-w-xs type-display-lg xl:max-w-none xl:type-display-xl">{h.headline}</h1>
             <p className="max-w-[13rem] type-body-sm md:max-w-[15rem] lg:max-w-sm lg:type-body-lg">{h.subhead(PHOTOS, CHECKS)}</p>
           </div>
           <div className="mt-auto flex flex-col items-center gap-1 md:mt-0 md:items-start lg:flex-row lg:items-center lg:gap-4">
@@ -218,8 +218,8 @@ export default async function HomePage() {
 
       {/* The painting once more, flat this time: it runs from the ground up and off the page. */}
       <section data-theme="lime" className="relative isolate overflow-hidden bg-bg text-text">
-        <Tracks crop="tall" className="absolute inset-x-0 bottom-0 -z-10 w-full md:hidden" />
-        <Tracks className="absolute inset-y-0 right-0 -z-10 hidden h-full w-3/5 md:block" />
+        <Tracks crop="tall" className="absolute right-0 bottom-0 -z-10 w-full md:w-1/2 lg:hidden" />
+        <Tracks className="absolute inset-y-0 right-0 -z-10 hidden h-full w-3/5 lg:block" />
         <div className={`${container} flex flex-col gap-6 pt-16 pb-[92vw] md:py-36`}>
           <h2 className="max-w-md type-display-lg md:type-display-xl">{h.finalTitle}</h2>
           {BUSINESS.whatsapp && <p className="max-w-sm type-body-lg">{h.contactBody}</p>}
